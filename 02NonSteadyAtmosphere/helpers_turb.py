@@ -49,7 +49,7 @@ __all__ = [
     "Dryden_u",
 ]
 
-def vonKarman_w(kappa, lturb, sigma_w):
+def vonKarman_w(kappa, lturb, sigma_w=1.0):
     """Evaluate the Power Spectral Density of von Karman turbulence for the
     transverse (vertical) direction.
     """
@@ -59,8 +59,7 @@ def vonKarman_w(kappa, lturb, sigma_w):
         / (1.0 + (aturb * lturb * kappa) ** 2) ** (11.0 / 6.0)
     )
 
-
-def vonKarman_u (kappa, lturb, sigma_w):
+def vonKarman_u (kappa, lturb, sigma_w=1.0):
     """Evaluate the Power Spectral Density of von Karman turbulence model for the
     longitudinal (horizontal) direction along the flow.
     """
@@ -69,7 +68,7 @@ def vonKarman_u (kappa, lturb, sigma_w):
         / (1.0 + (aturb * lturb * kappa) ** 2) ** (5.0 / 6.0)
     )
 
-def Dryden_w (kappa, lturb, sigma_w):
+def Dryden_w (kappa, lturb, sigma_w=1.0):
     """Evaluate the Power Spectral Density of Dryden turbulence model for the
     transverse (vertical) direction to the flow.
     """
