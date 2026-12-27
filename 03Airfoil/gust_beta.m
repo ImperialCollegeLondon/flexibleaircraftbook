@@ -42,9 +42,9 @@ for j=1:length(Hlist);  % Gradient in semichords.
 
   % Equations of motion for the 1-dof aerofoil. 
   A_1=[[4*mu+1 2*a_1 2*a_2];[0 1 0];[0 0 1]];
-  A_2=[-2 0 0; -1 -b_1 0; -1 0 -b_2];
+  A_2=[-1 0 0; -1 -b_1 0; -1 0 -b_2];
   A=inv(A_1)*A_2;
-  B0=[1; 0; 0];
+  B0=[2; 0; 0];
   B=inv(A_1)*B0;
   
   % Output is the acceleration.

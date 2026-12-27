@@ -3,8 +3,8 @@
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: December 2026.
-% (Note: A typo found in Karman_h below means the figure in the
-%  printed version of the book needs updating).
+% (Note: A typo found in the horizontal spectra means the 
+%  figure in the printed version of the book needs updating).
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 close all, clear all
 
@@ -16,7 +16,7 @@ Karman_h= 2 ./ (1+ (1.339*x).^2).^(5/6);
 
 % Vertical/lateral and horizontal Dryden turbulence spectra:
 Dryden_v= (1+3*x.^2) ./ (1+x.^2).^2;
-Dryden_h= 2 ./ (1+x.^2).^2;
+Dryden_h= 2 ./ (1+x.^2);
 
 
 % Define frequency-domain analytic functions.

@@ -2,7 +2,9 @@
 %  Plot normalized von Karman 2-D turbulence models.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: April 2016.
+% Latest update: December 2026.
+%
+% Note Dec'26: Corrected frequency scaling in Davenport's formula 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 close all, clear all
 
@@ -52,12 +54,11 @@ plot(r,p2(1)*r.^3+p2(2)*r.^2+p2(3)*r+p2(4),'k-','LineWidth',1)
 legend('von Karman, \omega=0','von Karman, \omegaT=1','3^{rd}-order polynomials')
 
 % Davenport approximation
-
 c=8;
 figure
 for ii=1:length(slist)
     s=slist(ii);
-    Davenport_vv=exp(-2*pi*c*s*x);
+    Davenport_vv=exp(-c*s*x/(2*pi));
                
 % Define frequency-domain analytic functions.
   loglog(x,Davenport_vv,'Color', linecolour(ii)*[1 1 1], 'LineWidth',2), hold on

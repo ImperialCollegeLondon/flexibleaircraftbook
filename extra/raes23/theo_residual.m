@@ -38,7 +38,7 @@ CLd0qs= 2*pi - 2*theta_fh + 2*sin(theta_fh);
 CLd1qs= (1/2-nu_fh)*(2*pi-2*theta_fh) ...
       + (2-nu_fh)*sin(theta_fh);
 CMd0qs=-(1/2)*(1+nu_fh)*sin(theta_fh);
-CMd1qs=-(1/4)*(pi-nu_fh + (2/3)*(1/2-nu_fh)*(2+nu_fh)*sin(theta_fh));
+CMd1qs=-(1/4)*(pi-theta_fh + (2/3)*(1/2-nu_fh)*(2+nu_fh)*sin(theta_fh));
 CLd1nc=pi-theta_fh-nu_fh*sin(theta_fh);
 CLd2nc=-nu_fh*(pi-theta_fh) + (1/3)*(2+nu_fh^2)*sin(theta_fh);
 CMd1nc=-(1/4)*(pi-theta_fh+(2/3-nu_fh-(2/3)*nu_fh^2)*sin(theta_fh));
@@ -53,8 +53,8 @@ A_1 = [[CLa0qs CLa1qs+CLa1nc CLd1qs+CLd1nc];
        [0      CMa1qs+CMa1nc CMd1qs+CMd1nc]];
 A_2 = [[CLa1nc CLa2nc CLd2nc];
        [CMa1nc CMa2nc CMd2nc]];
-A_3 = [[0 CLa1qs CLd1qs];
-       [0      0      0]];
+A_3 = [[0      CLa0qs CLd0qs];
+        [0     0      0]];
 A_4 = [[CLa0qs CLa1qs CLd1qs];
        [0      0      0]];
 

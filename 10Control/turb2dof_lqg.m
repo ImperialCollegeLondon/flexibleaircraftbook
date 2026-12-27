@@ -104,7 +104,7 @@ CLd0qs= 2*pi - 2*theta_fh + 2*sin(theta_fh);
 CLd1qs= (1/2-nu_fh)*(2*pi-2*theta_fh) ...
       + (2-nu_fh)*sin(theta_fh);
 CMd0qs=-(1/2)*(1+nu_fh)*sin(theta_fh);
-CMd1qs=-(1/4)*(pi-nu_fh + (2/3)*(1/2-nu_fh)*(2+nu_fh)*sin(theta_fh));
+CMd1qs=-(1/4)*(pi-theta_fh + (2/3)*(1/2-nu_fh)*(2+nu_fh)*sin(theta_fh));
 CLd1nc=pi-theta_fh-nu_fh*sin(theta_fh);
 CLd2nc=-nu_fh*(pi-theta_fh) + (1/3)*(2+nu_fh^2)*sin(theta_fh);
 CMd1nc=-(1/4)*(pi-theta_fh+(2/3-nu_fh-(2/3)*nu_fh^2)*sin(theta_fh));
@@ -113,20 +113,22 @@ CMd2nc=-(1/4)*((1/4-nu_fh)*(pi-theta_fh) ...
                *sin(theta_fh));
 
 % Eq. (3.60)          
-A_0 = [[0 CLa0qs CLd0qs];
-       [0 0      CMd0qs]];
+A_0 = [[0      CLa0qs CLd0qs];
+       [0      0      CMd0qs]];
 A_1 = [[CLa0qs CLa1qs+CLa1nc CLd1qs+CLd1nc];
        [0      CMa1qs+CMa1nc CMd1qs+CMd1nc]];
 A_2 = [[CLa1nc CLa2nc CLd2nc];
        [CMa1nc CMa2nc CMd2nc]];
-A_3 = [[CLa0qs CLa1qs CLd1qs];
+A_3 = [[0      CLa0qs CLd0qs];
+       [0      0      0]];
+A_4 = [[CLa0qs CLa1qs CLd1qs];
        [0      0      0]];
 
 % State-space matrices for unsteady aero - Eq. (3.69)
 for j=1:Na
   A_a((j-1)*3+1:j*3,(j-1)*3+1:j*3)=-eye(3)*b(j);
   B_a((j-1)*3+1:j*3,1:3)=eye(3);
-  C_a(1:2,(j-1)*3+1:j*3)= a(j)*(b(j)*A_3-A_0);
+  C_a(1:2,(j-1)*3+1:j*3)= a(j)*(b(j)*A_4-A_3);
 end
 
 % State-space matrices for gust aero.
@@ -171,7 +173,7 @@ for k=1:3
 
    M_ae=(4*Vinf^2/c^2)*M - qinf *kappa_g*A_2(:,1:2);
    invM=inv(M_ae);
-   C_ae= - qinf *kappa_g*(A_1-(1/2)*A_3);
+   C_ae= - qinf *kappa_g*(A_1-(1/2)*A_4);
    K_ae= - qinf *kappa_g*A_0;
    K_ae(1:2,1:2)=K_ae(1:2,1:2)+ K;
 
@@ -274,26 +276,26 @@ for k=1:3
            end
        end
    end  
-   PSDeta=sigma_w*squeeze(abs(psd(1,1,:)))/2;
-   PSDalpha=sigma_w*squeeze(abs(psd(2,2,:)))/2;
+   PSDeta=squeeze(abs(psd(1,1,:)));
+   PSDalpha=squeeze(abs(psd(2,2,:)));
    
    % Plot PSD.
    figure(3)
      subplot(3,1,1)
-       plot(freqs/omega_a,sigma_w*PSDKarman(freqs*c/(2*Vinf))*2/c,...
+       plot(freqs/omega_a,PSDKarman(freqs*c/(2*Vinf))*2/c,...
             linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_{w}','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_{w}\/sigma_w^2','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 0.1])
      subplot(3,1,2)
        plot (freqs/omega_a,PSDeta,linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_\eta','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_\eta\/sigma_w^2','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 0.03])
      subplot(3,1,3)
        plot (freqs/omega_a,PSDalpha,linestyles{k},'LineWidth',1)
        hold on       
-       xlabel('\omega/\omega_\alpha','FontSize',14,'FontWeight','Bold')
+       xlabel('\omega/\omega_\alpha\/sigma_w^2','FontSize',14,'FontWeight','Bold')
        ylabel('\Phi_\alpha','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 0.01])
        
