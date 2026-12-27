@@ -38,10 +38,10 @@ b_g=[0.13 1.0]';
 Ng=2;
 
 %% Generate  Von Karman vertical turbulence PSD (unit T.I.) - Eq. (2.44)
-% Write in terms of reduced frequency.
+% Write in terms of wavenumber.
 aturb=1.339;          % Von Karman constant.
-PSDKarman=@(xx) (lturb/pi)*(1+(8/3)*((2*aturb*lturb)*xx).^2) ...
-                       ./ ((1+      ((2*aturb*lturb)*xx).^2).^(11/6));
+PSDKarman=@(xx) (lturb/pi)*(1+(8/3)*((aturb*lturb)*xx).^2) ...
+                       ./ ((1+      ((aturb*lturb)*xx).^2).^(11/6));
 
                    
 %% Construct system matrices.
@@ -237,7 +237,7 @@ for k=1:3
      subplot(3,1,2)
        plot (freqs/omega_a,PSDeta/(sigma_w^2),linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_\eta//\sigma_w^2','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_\eta/\sigma_w^2','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 1])
      subplot(3,1,3)
        plot (freqs/omega_a,PSDalpha/(sigma_w^2),linestyles{k},'LineWidth',1)

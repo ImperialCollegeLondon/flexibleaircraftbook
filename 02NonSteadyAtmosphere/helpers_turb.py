@@ -12,7 +12,7 @@ All functions are written in terms of wavenumber (kappa). For a vehicle moving a
     >>> from helpers_turb import vonKarman_w
     >>> kappa = np.linspace(0.01, 10, 100)
     >>> omega = kappa * Vinf
-    >>> k = (omega*c) /(Vinf/2)   # reduced frequency  
+    >>> k = (omega*c) / (2*Vinf)   # reduced frequency  
     >>> lturb = 1.0
     >>> sigma = 0.1
     # PSD in wavenumber domain:
