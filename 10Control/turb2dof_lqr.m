@@ -154,6 +154,9 @@ deltaw=randn(Ntimes+1,1);  % White noise.
 k=0;
 linestyles={'b--','b:','b-'};
 markstyles={'bo','bx','bs'};
+casenames={'Open loop', ...
+           ['LQR (Q11=' int2str(Qmax) ')'], ...
+           ['LQR (Q22=' int2str(Qmax) ')']};
 
 for k=1:3
    
@@ -272,7 +275,9 @@ for k=1:3
     % Simulate time response of the compound system to the white noise. 
     [w,t]=lsim(sysCampbell,deltaw,t','foh'); 
     [q,t] =lsim(ss_ae,w,T*t,'foh');
-    rms(q)
+    rms_q = rms(q);
+    fprintf('%-15s: RMS [eta, alpha (rad), delta (rad)] = [%.5f, %.5f, %.5f]\n', ...
+            casenames{k}, rms_q(1), rms_q(2), rms_q(3));
     figure (4)
     subplot(3,1,1)
        plot(omega_a*t,q(:,1),linestyles{k},'LineWidth',1)
