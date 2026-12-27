@@ -1,12 +1,13 @@
 %
 % turb2dof_lqr.m: Continuous turbulence response of 2-DoF airfoil in 
-%                 closed-loop.
+%                 closed-loop. 
 %
 % Author: Rafael Palacios, r.palacios@imperial.ac.uk
 % Last update: December 2026
 %
-% Note (Dec 2026) PSD results in the book wrongly use sigma_w instead of 
-% sigma_w^2.
+% Notes (Dec 2026):
+% -PSD book results wrongly use sigma_w instead of sigma_w^2.
+% -All results are now in physical time for clarity.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 addpath('../03Airfoil/')
@@ -173,8 +174,8 @@ for k=1:3
    V_ae=eig(ss_ae);
    figure(1)
    plot(real(V_ae),imag(V_ae),markstyles{k},'MarkerSize',10), hold on
-   xlabel('Re(\lambda)'), grid on
-   ylabel('Im(\lambda)')
+   xlabel('Re(\lambda) (rad/s)'), grid on
+   ylabel('Im(\lambda) (rad/s)')
    
    
    %% Compute bode plot to gust inputs on in physical frequencies.
