@@ -10,9 +10,9 @@
 %
 % Note: plots in the book are missing the complex part of G_{wn}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-close all, clear all
+close all, clear
 
-omega=0:0.01:100;  % Nondimensional angular frequency.
+omega=logspace(-2,2,500);  % Nondimensional angular frequency.
 
 % Define frequency-domain analytic function.
 fkarman=@(xx) (1 +sqrt(8/3)*1j*xx) ./ (1 + 1j*xx).^(11/6);
@@ -33,7 +33,7 @@ loglog(omega,squeeze(abs(PSDCampbell)),'k--','LineWidth',2)
 axis([0.01 100 0.001 2])
 legend('von Karman','Campbell approximation')
  ylabel('\Phi_{w3}/C_3^2','FontSize',14,'FontWeight','bold')
- xlabel('\omegaT','FontSize',14,'FontWeight','bold')
+ xlabel('\omega T','FontSize',14,'FontWeight','bold')
 
 % Bode plot of the analytical and Campbell's approximated transfer 
 % functions.
@@ -52,7 +52,7 @@ subplot(2,1,1)
 subplot(2,1,2)
  semilogx(omega,squeeze(phi),'k--','LineWidth',2)
  axis([0.01 100 -90 5])
- xlabel('\omegaT','FontSize',14,'FontWeight','bold')
+ xlabel('\omega T','FontSize',14,'FontWeight','bold')
  ylabel('Phase (deg)','FontSize',12,'FontWeight','bold')
 
 % eof

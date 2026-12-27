@@ -8,10 +8,10 @@
 %      history.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: November 2014. 
+% Latest update: December 2026. 
 %%%%%%%%%%%%%%%%%%%
 
-close all, clear all
+close all, clear
 
 V=100;                % Airspeed, m/s.
 
@@ -20,7 +20,7 @@ L=2500*0.3048;        % Turbulence scale, 2500 ft.
 T=a*L/V;              % Characteristic time scale of interactions.
 
 % Campbell Rational function approximation, in terms of omega*T.
-GCampbell=sqrt(T/(pi*a)) ...
+GCampbell=sqrt(1/(pi*a)) ...
          *tf([sqrt(8/3) 1],[1 1]) ...
          *tf([91/12 52 60],[935/216 561/12 102 60]);
 
@@ -43,13 +43,14 @@ t=0:dt:Ntimes*dt;
 w=w/rms(w);
 
 % Plot only up to nondimensional time 10 of the results.
+idx = t <= 10;
 figure
 subplot(2,1,1)
- plot(t,n)
+ plot(t(idx),n(idx))
  axis([0 10 -4 4])
  ylabel('n(t)','FontSize',12,'FontWeight','bold')
- subplot(2,1,2)
- plot(t,w,'k')
+subplot(2,1,2)
+ plot(t(idx),w(idx),'k')
  axis([0 10 -4 4])
  xlabel('t/T','FontSize',14,'FontWeight','bold')
  ylabel('w(t)/\sigma_w','FontSize',12,'FontWeight','bold')
