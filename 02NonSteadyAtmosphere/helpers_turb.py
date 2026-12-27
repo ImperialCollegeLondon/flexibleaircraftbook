@@ -14,13 +14,13 @@ All functions are written in terms of wavenumber (kappa). For a vehicle moving a
     >>> omega = kappa * Vinf
     >>> k = (omega*c) / (2*Vinf)   # reduced frequency  
     >>> lturb = 1.0
-    >>> sigma = 0.1
+    >>> sigma_w = 0.1
     # PSD in wavenumber domain:
-    >>> hatS_v = vonKarman_w(kappa, lturb, sigma)
+    >>> hatS_v = vonKarman_w(kappa, lturb, sigma_w)
     # PSD in frequency domain:  
-    >>> S_v = (1./Vinf)*vonKarman_w(omega/Vinf, lturb, sigma)
+    >>> S_v = (1./Vinf)*vonKarman_w(omega/Vinf, lturb, sigma_w)
     # PSD in reduced-frequency domain:  
-    >>> S*_v = (2./c)*vonKarman_w(k/(c/2), lturb, sigma)
+    >>> S*_v = (2./c)*vonKarman_w(k/(c/2), lturb, sigma_w)
   
 
 
@@ -30,7 +30,7 @@ Inputs for all functions are:
         Reduced frequency array.
     lturb : float
         Turbulence length scale.
-    sigma : float
+    sigma_w : float
         Turbulence intensity.
 
     Return
@@ -49,39 +49,39 @@ __all__ = [
     "Dryden_u",
 ]
 
-def vonKarman_w(kappa, lturb, sigma):
+def vonKarman_w(kappa, lturb, sigma_w):
     """Evaluate the Power Spectral Density of von Karman turbulence for the
     transverse (vertical) direction.
     """
     aturb=  special.gamma(1./3.)/(np.sqrt(np.pi)*special.gamma(5./6.))  # ~1.339
-    return (sigma ** 2) * (lturb / np.pi) * (
+    return (sigma_w ** 2) * (lturb / np.pi) * (
         (1.0 + (8.0 / 3.0) * (aturb * lturb * kappa) ** 2)
         / (1.0 + (aturb * lturb * kappa) ** 2) ** (11.0 / 6.0)
     )
 
 
-def vonKarman_u (kappa, lturb, sigma):
+def vonKarman_u (kappa, lturb, sigma_w):
     """Evaluate the Power Spectral Density of von Karman turbulence model for the
     longitudinal (horizontal) direction along the flow.
     """
     aturb=  special.gamma(1./3.)/(np.sqrt(np.pi)*special.gamma(5./6.))  # ~1.339
-    return (sigma ** 2) * (2 * lturb / np.pi) * (  1.0
+    return (sigma_w ** 2) * (2 * lturb / np.pi) * (  1.0
         / (1.0 + (aturb * lturb * kappa) ** 2) ** (5.0 / 6.0)
     )
 
-def Dryden_w (kappa, lturb, sigma):
+def Dryden_w (kappa, lturb, sigma_w):
     """Evaluate the Power Spectral Density of Dryden turbulence model for the
-    transverse (vertical) direction along the flow.
+    transverse (vertical) direction to the flow.
     """
-    return (sigma ** 2) * (lturb / np.pi) * (
+    return (sigma_w ** 2) * (lturb / np.pi) * (
           (1.0 + 3.0 * (lturb * kappa) ** 2)
         / (1.0 + (lturb * kappa) ** 2) ** (2.0)    )
 
-def Dryden_u (kappa, lturb, sigma):
+def Dryden_u (kappa, lturb, sigma_w):
     """Evaluate the Power Spectral Density of Dryden turbulence model for the
     longitudinal (horizontal) direction along the flow.
     """
-    return (sigma ** 2) * (2 * lturb / np.pi) * ( 1.0
+    return (sigma_w ** 2) * (2 * lturb / np.pi) * ( 1.0
         / (1.0 + (lturb * kappa) ** 2) ** (2.0)    )
 
 #eof
