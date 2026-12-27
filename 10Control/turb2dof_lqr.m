@@ -2,8 +2,11 @@
 % turb2dof_lqr.m: Continuous turbulence response of 2-DoF airfoil in 
 %                 closed-loop.
 %
-% Copyright, Rafael Palacios, October 2020
-%            r.palacios@imperial.ac.uk
+% Author: Rafael Palacios, r.palacios@imperial.ac.uk
+% Last update: December 2026
+%
+% Note (Dec 2026) PSD results in the book wrongly use sigma_w instead of 
+% sigma_w^2.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 addpath('../03Airfoil/')
@@ -282,7 +285,7 @@ for k=1:3
        plot(omega_a*t,q(:,3)*180/pi,linestyles{k},'LineWidth',1)
        hold on
        ylabel('\delta','FontSize',14,'FontWeight','Bold')
-       xlabel('\omega_\alphat','FontSize',14,'FontWeight','Bold')
+       xlabel('\omega_\alpha t','FontSize',14,'FontWeight','Bold')
     
 end
 
