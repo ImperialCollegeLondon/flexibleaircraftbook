@@ -191,7 +191,7 @@ for k=1:3
    subplot(2,3,1)
       plot(freqs/omega_a,squeeze(abs(H_ae(1,1,:))),linestyles{k},'LineWidth',1), hold on
       axis([0 1.5 0 1.5]), grid on
-      title('n(t) to \eta')
+      title('w_g/V_\infty to \eta')
       ylabel('magnitude')
    subplot(2,3,4)
       plot(freqs/omega_a,squeeze(angle(H_ae(1,1,:)))*180/pi,linestyles{k},'LineWidth',1), hold on
@@ -202,7 +202,7 @@ for k=1:3
    subplot(2,3,2)
       plot(freqs/omega_a,squeeze(abs(H_ae(2,1,:))),linestyles{k},'LineWidth',1), hold on
       axis([0 1.5 0 1.5]), grid on
-      title('n(t) to \alpha','FontSize',12,'FontWeight','Bold')
+      title('w_g/V_\infty to \alpha','FontSize',12,'FontWeight','Bold')
       ylabel('magnitude')
    subplot(2,3,5)
       plot(freqs/omega_a,squeeze(angle(H_ae(2,1,:)))*180/pi,linestyles{k},'LineWidth',1), hold on
@@ -213,7 +213,7 @@ for k=1:3
    subplot(2,3,3)
       plot(freqs/omega_a,squeeze(abs(H_ae(3,1,:))),linestyles{k},'LineWidth',1), hold on
       axis([0 1.5 0 1.5]), grid on
-      title('n(t) to \delta')
+      title('w_g/V_\infty to \delta')
       ylabel('magnitude')
    subplot(2,3,6)
       plot(freqs/omega_a,squeeze(angle(H_ae(3,1,:)))*180/pi,linestyles{k},'LineWidth',1), hold on

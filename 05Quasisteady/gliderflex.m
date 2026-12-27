@@ -46,7 +46,7 @@ for kb=[1.87 2:2:20 50 10000]*ref
     A_sr=1/2*rho*Vinf*CLat*St*lb*[0 1 lt 0];
     A_s =-qinf*St*lb*CLat;
     
-    A=A_r+A_rs*A_sr*(1/(kb-A_s))
+    A=A_r+A_rs*A_sr*(1/(kb-A_s));
 
     % Obtain the eigenvalues of the aircraft dynamics.
     [V, D]=eig(A);

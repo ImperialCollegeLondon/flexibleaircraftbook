@@ -74,13 +74,13 @@ def Dryden_w (kappa, lturb, sigma_w=1.0):
     """
     return (sigma_w ** 2) * (lturb / np.pi) * (
           (1.0 + 3.0 * (lturb * kappa) ** 2)
-        / (1.0 + (lturb * kappa) ** 2)    )
+        / (1.0 + (lturb * kappa) ** 2) **2  )
 
 def Dryden_u (kappa, lturb, sigma_w):
     """Evaluate the Power Spectral Density of Dryden turbulence model for the
     longitudinal (horizontal) direction along the flow.
     """
     return (sigma_w ** 2) * (2 * lturb / np.pi) * ( 1.0
-        / (1.0 + (lturb * kappa) ** 2) ** (2.0)    )
+        / (1.0 + (lturb * kappa) ** 2)    )
 
 #eof

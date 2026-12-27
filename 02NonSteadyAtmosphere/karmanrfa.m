@@ -24,7 +24,7 @@ PSDKarman   = freqresp(GKarman*GKarmanconj,omega);
 % the range of non-dimensional omega defined above.
 GCampbell=tf([sqrt(8/3) 1],[1 1]) ...
          *tf([91/12 52 60],[935/216 561/12 102 60]);
-PSDCampbell=freqresp(GCampbell*conj(GCampbell),omega);
+PSDCampbell=freqresp(GCampbell*ctranspose(GCampbell),omega);
 
 % Plot PSD. (include abs simply to avoid numerical errors)
 figure

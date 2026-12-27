@@ -237,7 +237,7 @@ for k=1:3
    subplot(2,3,1)
       plot(freqs/omega_a,squeeze(abs(H_ae(1,1,:))),linestyles{k},'LineWidth',1), hold on
       axis([0 1.5 0 1.5]), grid on
-      title('w_g/V_\infty to \eta')
+      title('n(t) to \eta')
       ylabel('magnitude')
    subplot(2,3,4)
       plot(freqs/omega_a,squeeze(angle(H_ae(1,1,:)))*180/pi,linestyles{k},'LineWidth',1), hold on
@@ -248,7 +248,7 @@ for k=1:3
    subplot(2,3,2)
       plot(freqs/omega_a,squeeze(abs(H_ae(2,1,:))),linestyles{k},'LineWidth',1), hold on
       axis([0 1.5 0 1.5]), grid on
-      title('w_g/V_\infty to \alpha','FontSize',12,'FontWeight','Bold')
+      title('n(t)  to \alpha','FontSize',12,'FontWeight','Bold')
       ylabel('magnitude')
    subplot(2,3,5)
       plot(freqs/omega_a,squeeze(angle(H_ae(2,1,:)))*180/pi,linestyles{k},'LineWidth',1), hold on
@@ -259,7 +259,7 @@ for k=1:3
    subplot(2,3,3)
       plot(freqs/omega_a,squeeze(abs(H_ae(3,1,:))),linestyles{k},'LineWidth',1), hold on
       axis([0 1.5 0 1.5]), grid on
-      title('w_g/V_\infty to \delta')
+      title('n(t) to \delta')
       ylabel('magnitude')
    subplot(2,3,6)
       plot(freqs/omega_a,squeeze(angle(H_ae(3,1,:)))*180/pi,linestyles{k},'LineWidth',1), hold on
@@ -285,17 +285,17 @@ for k=1:3
        plot(freqs/omega_a,PSDKarman(freqs*c/(2*Vinf))*2/c,...
             linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_{w}\/sigma_w^2','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_{w}/\sigma_w^2','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 0.1])
      subplot(3,1,2)
        plot (freqs/omega_a,PSDeta,linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_\eta\/sigma_w^2','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_\eta/\sigma_w^2','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 0.03])
      subplot(3,1,3)
        plot (freqs/omega_a,PSDalpha,linestyles{k},'LineWidth',1)
        hold on       
-       xlabel('\omega/\omega_\alpha\/sigma_w^2','FontSize',14,'FontWeight','Bold')
+       xlabel('\omega/\omega_\alpha/\sigma_w^2','FontSize',14,'FontWeight','Bold')
        ylabel('\Phi_\alpha','FontSize',14,'FontWeight','Bold')
        axis([0 1.5 0 0.01])
        

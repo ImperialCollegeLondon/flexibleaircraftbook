@@ -23,6 +23,6 @@ for i=1:length(k)
     plot(h,Cd,linestyles{i},'LineWidth',1), hold on
     grid on
 end
-ylabel('c_{di}/(2\pi)')
+ylabel('c_{di}')
 xlabel('h_0/(c/2)')
 legend('k=0.25','k=0.5','k=0.75','k=1')

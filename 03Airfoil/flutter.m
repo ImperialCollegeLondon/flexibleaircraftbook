@@ -254,7 +254,7 @@ plot(omega_ratio,Vflutter(3,:),'b:','LineWidth',3)
 plot(omega_ratio,Vflutter(4,:),'b-.','LineWidth',3)
 axis([0 max(omega_ratio) 0 Vmax]), grid on
 xlabel('\omega_h/\omega_\alpha'), ylabel('V_{flutter}/(c\omega_\alpha)')
-legend(['x_{cg}=' num2str(x_ea+xalpha(1)/2) 'c'], ['x_{cg}=' num2str(x_ea+xalpha(2)/2) 'c'], ['x_{cg}=' num2str(x_ea+xalpha(3)/2) 'c'], ['x_{cg}=' num2str(x_ea+xalpha(4)/2) 'c'],'Location','southwest')
+legend(['x_{cg}=' num2str(x_ea/c+xalpha(1)/2) 'c'], ['x_{cg}=' num2str(x_ea/c+xalpha(2)/2) 'c'], ['x_{cg}=' num2str(x_ea/c+xalpha(3)/2) 'c'], ['x_{cg}=' num2str(x_ea/c+xalpha(4)/2) 'c'],'Location','southwest')
 
 %[appendix]{"version":"1.2"}
 %---

@@ -13,7 +13,7 @@
 %  This results appeared in a RAeS'23 conference paper
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: Sept 2023. Needs Matlab2023b
+% Latest update: Sept 2023. Needs Matlab2023b+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 addpath('../../07UnsteadyAero')
@@ -91,7 +91,7 @@ for ii=1:length(Nrom)
            yyaxis left,  plot(wbode,real(Z),linestyles{ii},'LineWidth',2)
            xlabel('k','FontSize',12,'FontWeight','bold')
            ylabel(['A' int2str(kk) int2str(jj)],'FontSize',12,'FontWeight','bold')
-           yyaxis right, plot(wbode,imag(Z),linestyles{ii}','LineWidth',2)
+           yyaxis right, plot(wbode,imag(Z),linestyles{ii},'LineWidth',2)
       end
     end
 end

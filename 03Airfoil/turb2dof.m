@@ -35,9 +35,9 @@ DeltaFreq=0.002;      % Delta of omega/omega_\alpha
 [a_g, b_g]=sears_ajbj(Ng);
 %a_g=[0.5 0.5]'; b_g=[0.13 1.0]'; Ng=2 % Uncomment for Jones coefficients.
 
-% Von Karman turbulence PSD.
-PSDKarman=@(xx) ((2*lturb)/pi)*(1+(8/3)*(2*1.339*lturb*xx).^2) ./ ...
-                ((1+ (2*1.339*lturb*xx).^2).^(11/6));
+% Von Karman turbulence PSD, written in reduced frequencies.
+PSDKarman=@(xx) ((2*lturb)/pi)*(1+(8/3)*(2*1.339*lturb*xx/c).^2) ./ ...
+                ((1+ (2*1.339*lturb*xx/c).^2).^(11/6));
 
 
 %% Construct system matrices.
