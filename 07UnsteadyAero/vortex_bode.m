@@ -11,7 +11,7 @@
 %   https://doi.org/10.1017/9781108354868
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: August 2023. 
+% Latest update: December 2026.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 clear all, close all
 addpath('../03Airfoil/')
@@ -30,11 +30,11 @@ x_fh=3/4;                      % Flap hinge at 0.75c.
 
 wbode=0.001:0.001:2;           % Frequencies for the Bode plots.
 
-%% System equations in discrete time. Eq. (7.20)
-% Output is lift and moments about the 1/4 chord. 
-[A,B1,C,D1]=vortex_getsys(Nb,Nw,x-1/4);
+%% System equations in discrete time. Eq. (7.9)
+% Output is lift and moments about x_ea. 
+[A,B1,C,D1]=vortex_getsys(Nb,Nw,x-x_ea);
 
-% Write upwash for each degree of freedom.
+% Write upwash for each degree of freedom. Eq. (7.19)
 W(1:Nb,1)=1;
 W(1:Nb,2)=2*(xi'-x_ea);
 for j=1:Nb
@@ -58,7 +58,7 @@ sys=ss(A,B,C/2/pi,D/2/pi,2/Nb);
 % continuous eigenvales are very close to the imaginary axis. Yet the 
 % system is stable.
 [V,lambdafull]=eig(full(A));
-for j=1:size(A(:,1))         % Retain only non-zero eigenvalues.
+for j=1:length(A)         % Retain only non-zero eigenvalues.
     if abs(lambdafull(j,j)) > 1e-6
     lambda(j)=lambdafull(j,j);
     end

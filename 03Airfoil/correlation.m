@@ -1,10 +1,10 @@
 %
 % correlation: Plot bivariate correlation function.
 %
-% Copyright, Rafael Palacios, June 2018
+% Copyright, Rafael Palacios, December 2026
 %            r.palacios@imperial.ac.uk
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% clear all, close all
+clear all, close all
 y1=linspace(-1,1);
 y2=linspace(-1,1);
 [Y1,Y2] = meshgrid(y1,y2);

@@ -7,11 +7,12 @@
 %                  function.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: April 2023. 
+% Latest update: December 2026.
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 close all, clear all
 
-linestyles={'b:','b--','b-.','b-'}
+linestyles={'b:','b--','b-.','b-'};
 k=[0.25:0.25:1];
 for i=1:length(k)
     ks=0:0.01:2*pi;
@@ -22,6 +23,6 @@ for i=1:length(k)
     plot(h,Cd,linestyles{i},'LineWidth',1), hold on
     grid on
 end
-ylabel('C_{Di}/(2\pi)')
+ylabel('c_{di}/(2\pi)')
 xlabel('h_0/(c/2)')
 legend('k=0.25','k=0.5','k=0.75','k=1')

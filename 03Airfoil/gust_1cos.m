@@ -39,7 +39,7 @@ for H=5:5:50;  % Gradient in semichords.
    axis([0 120 0 1]) 
   
   % Obtain lift due to gust velocity.
-  [CLg, tg]=lsim(ssys5,wg,t)  % Lift divided by 2\pi.
+  [CLg, tg]=lsim(ssys5,wg,t);  % Lift divided by 2\pi.
 
   subplot(3,1,2)
    plot(tg,CLg,'k','LineWidth',2), hold on
@@ -58,7 +58,7 @@ for H=5:5:50;  % Gradient in semichords.
   D=B(1,1);
   sysgust=ss(A,B,C,D);
 
-  [y, t]=lsim(sysgust,CLg,tg)
+  [y, t]=lsim(sysgust,CLg,tg);
   subplot(3,1,3)
     plot(t,y,'k','LineWidth',2)
     hold on

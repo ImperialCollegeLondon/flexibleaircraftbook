@@ -6,7 +6,8 @@
 %   https://doi.org/10.1017/9781108354868
 %
 % Note: This code takes 20-30 minutes on a desktop computer. You can reduce
-%       Nb below to speed up your tests (at a small cost in accuracy).
+%       Nb below to speed up your tests (at a small cost in accuracy of the 
+%       full model - the ROMs then converge to the resulting system).
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: August 2023. 

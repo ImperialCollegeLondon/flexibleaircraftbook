@@ -1,12 +1,13 @@
 % randomsignals.m 
-%  Examples for random processes (using coloured Gaussian noise).
+%  Examples for random processes (using colored Gaussian noise).
 %
 %  Notes:
 %   - Every time the function is called, it will generate a different 
 %     time history.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: April 2023. 
+%
+% Latest update: April 2026.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 close all, clear all
 
@@ -45,7 +46,6 @@ TimeDelay=Ndelay*dt; % Delay on w2
 % Simulate time response of the system to the white noise and normalize the
 % resulting signal to have unit rms (it is rms(n)=1, but not its PSD. This 
 % is why we needed such very large sampling, Ntimes).
-
 n=randn(Ntimes+Ndelay+1,1);  % White noise.
 [w1,t1]=lsim(sys1,n(Ndelay+1:Ndelay+Ntimes+1,1),t,'foh');
 norm_w1=rms(w1);
@@ -71,7 +71,6 @@ w2=sigma_2*w2/norm_w2;
 %     lag1(k)=tlag;
 %     tlag=tlag+dt;
 % end
-    
 
 % Plot time histories of both signals only up to t=10.
 figure
@@ -124,7 +123,7 @@ subplot(2,2,3)
  
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 %% Spectral Description
-% For convenience, we aggregagate both transfer functions to define 
+% For convenience, we aggregate both transfer functions to define 
 % a system with two inputs and two outputs.
 G=tf(parallel(sys1,G2nodelay,1,1,[],[]));
 
@@ -137,7 +136,7 @@ PSD(2,1)=G(1,1)*ctranspose(G(2,1));
 PSD(2,2)=G(2,1)*ctranspose(G(2,1));
 omega=[0:0.1:20];
 [magPSD,phasePSD]=bode(PSD,omega);
-PhaseDelay=unwrap(angle(exp(-j*omega/2)))*180/2/pi;  
+PhaseDelay=unwrap(angle(exp(-j*omega*TimeDelay)))*180/pi;  
 
 % Compute norms.
 Phi1_norm=trapz(omega,squeeze(magPSD(1,1,:)));

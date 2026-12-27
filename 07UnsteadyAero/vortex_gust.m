@@ -67,5 +67,3 @@ figure
  legend('Analytical','N_b=20')
 
 % eof
- 
-%

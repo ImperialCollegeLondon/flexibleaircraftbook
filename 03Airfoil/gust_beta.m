@@ -6,7 +6,7 @@
 %    theodorsen_ajbj.m: aj & bj coefficients of RFA to Theodorsen.
 %    sears.m: Analytical expression for Sears's function.
 %
-% Copyright, Rafael Palacios, May 2023
+% Copyright, Rafael Palacios, December 2026
 %            r.palacios@imperial.ac.uk
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all 
@@ -24,7 +24,7 @@ ssys5=sears_rfa(5);
 Hlist=[0.4:0.4:100];
 mulist=[.2:.2:100];
 dH=100;  % Discretization of the gust profile.
-numH=6;% Number of gusts lengths that the simulation runs for.
+numH=6;% Number of gusts lengths that each simulation runs for.
 
 
 for j=1:length(Hlist);  % Gradient in semichords.

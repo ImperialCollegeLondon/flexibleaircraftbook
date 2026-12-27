@@ -3,7 +3,7 @@
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: April 2016.
-%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 close all, clear all
 
 x=0.001:0.001:100;   %omega*T

@@ -12,7 +12,7 @@
 %   Discrete-time state-space matrices.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: May 2023. 
+% Latest update: December 2026.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function [A,B,C,D]=vortex_getsys(Nb,Nw,xa)
 
@@ -51,47 +51,45 @@ E=sparse(Nb+Nw,Nb+Nw);
 F=sparse(Nb+Nw,Nb+Nw);
 G=sparse(Nb+Nw,Nb);
 
-% Non-penetration boundary conditions. 
+% Non-penetration boundary conditions. Eq. (7.2)
 for j=1:Nb
     for k=1:Nb+Nw
-       % E(j,k)=1/(2*pi*(x(k)-xi(j)));
-        E(j,k)=Nb/(2*pi*(k-j-1/2));
+        E(j,k)=Nb/(2*pi*(k-j-1/2));  % ==1/(2*pi*(x(k)-xi(j)));
     end
 end
 G(1:Nb,1:Nb)=-eye(Nb);
 
-% Kutta condition.
+% Kutta-Joukowski condition. Eq. (7.3)
 E(Nb+1,1:Nb+1)=1;
 F(Nb+1,1:Nb)  =1;
 
-% Wake convection.
+% Wake convection. Eq. (7.4)
 for j=2:Nw
   E(Nb+j,Nb+j)  =1;
   F(Nb+j,Nb+j-1)=1;
 end
-F(Nb+j,Nb+j)=1-epsilon;  % Accummulate/dissipate vorticity in last panel.
+F(Nb+Nw,Nb+Nw)=1-epsilon;  % Accumulate/dissipate vorticity in last panel.
 
-% State matrix.
-A=full(E\F);
-
-% Input matrix.
-B=full(E\G);
+% Transform from descriptor to regular form.
+A=full(E\F);    % State matrix.
+B=full(E\G);    % Input matrix.
 
 %% Output equations
 C=zeros(2,Nb+Nw);
-% Lift:
+% Lift coefficient:  Eq. (7.6) with first-order forward Euler for Gamma'.
 for j=1:Nb
   C(1,j)=2-2*(Nb-j+1);
-  Y(1,j)=2*(Nb-j+1);
+  Y(1,j)=2*(Nb-j+1);    % Contribution of Gamma_b^{n+1}
 end
 
-% Moment:
+% Moment coefficient: Eq. (7.7) with first-order forward Euler for Gamma'.
 for j=1:Nb
    beta=sum(xa(j:Nb));
    C(2,j)=-2*xa(j)+2*beta;
-   Y(2,j)=-2*beta;
+   Y(2,j)=-2*beta;       % Contribution of Gamma_b^{n+1}
 end
 
+% Use state equation to eliminate Gamma_b^{n+1}.
 C=C+Y*A(1:Nb,:);
 D=Y*B(1:Nb,:);
 % eof

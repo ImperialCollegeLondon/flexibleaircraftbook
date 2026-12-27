@@ -16,7 +16,7 @@
 function [a,b]=theodorsen_ajbj(Na)
 
     % First, obtain the RFA to Theodorsen of order Na
-    sysC=theodorsen_rfa(Na)
+    sysC=theodorsen_rfa(Na);
 
     % We rewrite this expression as 1-sum_j((aj*x)(bj+x). The new 
     % coefficients result from a linear system from C(ik) written in terms

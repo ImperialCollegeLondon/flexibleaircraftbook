@@ -2,16 +2,17 @@
 %  Plot normalized von Karman and Dryden turbulence models.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: November 2014. 
-%%%%%%%%%%%%%%%%%%%
-
+% Latest update: December 2026.
+% (Note: A typo found in Karman_h below means the figure in the
+%  printed version of the book needs updating).
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 close all, clear all
 
 x=0.01:0.0001:100;   %kappa*L (nondimensional wavenumber)
 
 % Vertical/lateral and horizontal von Karman turbulence spectra:
 Karman_v= (1+(8/3)*(1.339*x).^2) ./ (1+ (1.339*x).^2).^(11/6);
-Karman_h= 2 ./ ((1+ 1.339*x).^2).^(5/6);
+Karman_h= 2 ./ (1+ (1.339*x).^2).^(5/6);
 
 % Vertical/lateral and horizontal Dryden turbulence spectra:
 Dryden_v= (1+3*x.^2) ./ (1+x.^2).^2;

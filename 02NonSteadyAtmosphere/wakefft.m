@@ -4,8 +4,8 @@
 %  wake vortex profiles.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: January 2018
-%%%%%%%%%%%%%%%%%%%
+% Latest update: December 2026
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 
 Fs = 1000;          % Sampling spatial frequency
@@ -32,8 +32,6 @@ for j=1:length(rc)
 
     figure(1)
     plot(t,X,lines{j}), hold on
-    xlabel('x/(b)')
-    ylabel('w_g(t)')
 
     % To use the fft function to convert the signal to the frequency domain,
     % first identify a new input length that is the next power of 2 from the 
@@ -52,7 +50,12 @@ for j=1:length(rc)
     figure(2)
     plot(f,P(1:n/2+1),lines{j},'LineWidth',2), hold on
 end
-xlabel('\kappa b/(2\pi)','FontSize',14)
-ylabel('FFT(w_g)','FontSize',14)
-axis([0 10 0 1])
-legend(leg)
+figure(1)
+    axis([20 30 -20 20])
+    xlabel('x/(b)')
+    ylabel('w_g(t)')
+figure(2)
+    xlabel('\kappa b/(2\pi)','FontSize',14)
+    ylabel('FFT(w_g)','FontSize',14)
+    axis([0 10 0 1])
+    legend(leg)

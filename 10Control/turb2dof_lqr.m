@@ -6,6 +6,7 @@
 %            r.palacios@imperial.ac.uk
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
+addpath('../03Airfoil/')
 
 % Problem parameters:
 rho=1; c=1; omega_a=1;    % Results are independent of this choice. This
@@ -18,8 +19,6 @@ x_fh=0.85*c;          % Flap hinge location.
 omega_ratio=0.5;      % Ratio of plunge/pitch frequencies.
 xalpha=0.2;           % Nondimensional position of cg from e.a.
 lturb=1*c;            % Turbulence length scale.
-aturb=1.339;          % Von Karman constant.
-Na=4;                 % Order of the RFA (Na<6)
 
 Vinf=0.5*c*omega_a;
 sigma_w=0.1*Vinf;     % gust intensity.
@@ -30,37 +29,8 @@ freqs=[0.01:.002:2]*omega_a; % Physical frequencies for plots.
 
 
 %% Obtain a rational-function approximation to Theodorsen:
-theod=@(xx) besselh(1,2,xx)./(besselh(1,2,xx)+i*besselh(0,2,xx));
-deltak=0.01;
-k=0:deltak:5;
-Wk=ones(size(k));
-Wk(1:1/deltak)=100;
-systh=frd(theod(k)-0.5,k);
-systh4=fitmagfrd(systh,Na,1,Wk)+0.5;
-
-% Identify Jones-type approximation.
-b=-pole(systh4);
-pol=poly(pole(systh4))-poly(zero(systh4))/2;
- 
- A=zeros(Na);
- for i1=1:Na
-     A(1,i1)=A(1,i1)+1;
-     for i2=1:Na, if i2 ~= i1
-      A(2,i1)=A(2,i1)+b(i2);
-     for i3=1:Na, if i3<i2 && i3~=i1
-      A(3,i1)=A(3,i1)+b(i2)*b(i3);
-     for i4=1:Na, if i4<i3 && i4<i2 && i4~=i1
-      A(4,i1)=A(4,i1)+b(i2)*b(i3)*b(i4);
-     for i5=1:Na, if i5<i4 && i5<i3 && i5<i2 && i5~=i1
-      A(5,i1)=A(5,i1)+b(i2)*b(i3)*b(i4)*b(i5);
-     end, end, end, end, end, end, end, end
- end
-a=A\pol(1:Na)';
-% Check that the sum of a is 0.5, which is not enforced.
-if abs(sum(a)-0.5) > 0.01
-    stop 'Needs a better RFA'
-end
-clear A pol
+Na=4;
+[a,b]=theodorsen_ajbj(Na);
 
 %% Use Jones' approximation to Sears.
 a_g=[0.5 0.5]';
@@ -68,9 +38,10 @@ b_g=[0.13 1.0]';
 Ng=2;
 
 %% Generate  Von Karman vertical turbulence PSD (unit T.I.) - Eq. (2.44)
-% Write in terms of reduced frequency.
-PSDKarman=@(xx) (lturb/pi)*(1+(8/3)*((2*aturb*lturb/c)*xx).^2) ...
-                       ./ ((1+      ((2*aturb*lturb/c)*xx).^2).^(11/6));
+% Write in terms of wavenumber.
+aturb=1.339;          % Von Karman constant.
+PSDKarman=@(xx) (lturb/pi)*(1+(8/3)*((aturb*lturb)*xx).^2) ...
+                       ./ ((1+      ((aturb*lturb)*xx).^2).^(11/6));
 
                    
 %% Construct system matrices.
@@ -139,6 +110,38 @@ M=[[m m*(x_cg-x_ea)/(c/2)];[m*(x_cg-x_ea)/(c/2) I_a/(c^2/4)]];
 K=[[k_h 0];[0 k_a/(c^2/4)]];
 
 
+% System matrices for the current dynamic pressure.
+qinf=1/2*rho*Vinf^2;
+
+M_ae=(4*Vinf^2/c^2)*M - qinf *kappa_g*A_2(:,1:2);
+invM=inv(M_ae);
+C_ae= - qinf *kappa_g*(A_1-(1/2)*A_3);
+K_ae= - qinf *kappa_g*A_0;
+K_ae(1:2,1:2)=K_ae(1:2,1:2)+ K;
+
+% DoFs in A_ae: eta, alpha, delta, eta', alpha', delta', x_a, x_g
+A_ae=[[zeros(3)        eye(3)      zeros(3,3*Na)          zeros(3,Ng)          ];
+    [ -invM*K_ae    -invM*C_ae   invM*qinf*kappa_g*C_a  invM*qinf*kappa_g*C_g];
+    [zeros(1,3)      zeros(1,3)  zeros(1,3*Na)          zeros(1,Ng)          ];
+    [zeros(3*Na,3)   B_a         A_a                    zeros(3*Na,Ng)       ];
+    [zeros(Ng,3)     zeros(Ng,3) zeros(Ng,3*Na)         A_g                  ]];
+
+% inputs: \ddot{delta}, w_g
+B_ae=[[zeros(3,1)                    zeros(3,1)];
+    [invM*qinf*kappa_g*A_2(:,3)    zeros(2,1)];
+    [1                             0         ];
+    [zeros(3*Na,1)                 zeros(3*Na,1)]; 
+    [zeros(Ng,1)                   B_g]];
+C_ae=[eye(3) zeros(3) zeros(3,3*Na) zeros(3,Ng)];
+
+
+% The aeroelastic system has been assembled in non-dimensional time, 
+% but for closed-loop control analysis it is convenient to work in 
+% physical time (time will be scaled by the pitch frequency omega_a).
+
+A_ol=(2*Vinf/c)*A_ae;
+B_ol=(2*Vinf/c)*B_ae;
+
 % Obtain time history of Gaussian noise. Use same one for all controllers.
 Ntimes=20000;              % Number of time steps.
 deltaw=randn(Ntimes+1,1);  % White noise.
@@ -157,38 +160,13 @@ for k=1:3
        case 2, Q(1,1)=Qmax;
        case 3, Q(2,2)=Qmax;
    end
-      
-   % System matrices for the current dynamic pressure.
-   qinf=1/2*rho*Vinf^2;
-
-   M_ae=(4*Vinf^2/c^2)*M - qinf *kappa_g*A_2(:,1:2);
-   invM=inv(M_ae);
-   C_ae= - qinf *kappa_g*(A_1-(1/2)*A_3);
-   K_ae= - qinf *kappa_g*A_0;
-   K_ae(1:2,1:2)=K_ae(1:2,1:2)+ K;
-
-   % DoFs in A_ae: eta, alpha, delta, eta', alpha', delta', x_a, x_g
-   A_ae=[[zeros(3)        eye(3)      zeros(3,3*Na)          zeros(3,Ng)          ];
-         [ -invM*K_ae    -invM*C_ae   invM*qinf*kappa_g*C_a  invM*qinf*kappa_g*C_g];
-         [zeros(1,3)      zeros(1,3)  zeros(1,3*Na)          zeros(1,Ng)          ];
-         [zeros(3*Na,3)   B_a         A_a                    zeros(3*Na,Ng)       ];
-         [zeros(Ng,3)     zeros(Ng,3) zeros(Ng,3*Na)         A_g                  ]];
-
-   % inputs: \ddot{delta}, w_g
-   B_ae=[[zeros(3,1)                    zeros(3,1)];
-         [invM*qinf*kappa_g*A_2(:,3)    zeros(2,1)];
-         [1                             0         ];
-         [zeros(3*Na,1)                 zeros(3*Na,1)]; 
-         [zeros(Ng,1)                   B_g]];
-   C_ae=[eye(3) zeros(3) zeros(3,3*Na) zeros(3,Ng)];
-   
    % Create LQR
-   [Klqr,Slqr,Elqr] = lqr(A_ae,B_ae(:,1),Q,1);
+   [Klqr,Slqr,Elqr] = lqr(A_ol,B_ol(:,1),Q,1);
    
    % Construct state-space model.
-   ss_ae=ss(A_ae-B_ae(:,1)*Klqr, B_ae(:,2), C_ae, 0);
+   ss_ae=ss(A_ol-B_ol(:,1)*Klqr, B_ol(:,2), C_ae, 0);
    
-   % Plot eigenvalues (given in non-dimensional time -reduced frequency).
+   % Plot eigenvalues.
    V_ae=eig(ss_ae);
    figure(1)
    plot(real(V_ae),imag(V_ae),markstyles{k},'MarkerSize',10), hold on
@@ -196,10 +174,10 @@ for k=1:3
    ylabel('Im(\lambda)')
    
    
-   %% Compute bode plot to gust inputs on in reduced frequencies.
-   H_ae=freqresp(ss_ae,freqs*c/(2*Vinf));
+   %% Compute bode plot to gust inputs on in physical frequencies.
+   H_ae=freqresp(ss_ae,freqs);
 
-   % Plot admittances in terms of the physical frequencies.
+   % Plot admittance in terms of the physical frequencies.
    figure(2)
    subplot(2,3,1)
       plot(freqs/omega_a,squeeze(abs(H_ae(1,1,:))),linestyles{k},'LineWidth',1), hold on
@@ -236,11 +214,12 @@ for k=1:3
       xlabel('\omega/\omega_\alpha','FontSize',12,'FontWeight','Bold')
       
    %% Compute the spectral density in dimensional angular frequency.
-   for j1=1:3
+   for j1=1:2
        for j2=1:2
            for j3=1:length(freqs)
-             psd(j1,j2,j3)=H_ae(j1,1,j3)*sigma_w*PSDKarman(freqs(j3)*c/(2*Vinf))...
-                             *conj(H_ae(j2,1,j3))*c/(2*Vinf);
+             psd(j1,j2,j3)=H_ae(j1,1,j3)...
+                          *(sigma_w^2/Vinf)*PSDKarman(freqs(j3)/Vinf)...
+                          *conj(H_ae(j2,1,j3));
            end
        end
    end  
@@ -250,22 +229,22 @@ for k=1:3
    % Plot PSD.
    figure(3)
      subplot(3,1,1)
-       plot(freqs/omega_a,sigma_w*PSDKarman(freqs*c/(2*Vinf))*c/(2*Vinf),...
+       plot(freqs/omega_a,(1/Vinf)*PSDKarman(freqs/Vinf),...
             linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_{w}','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.02])
+       ylabel('\Phi_{w}/\sigma_w^2','FontSize',14,'FontWeight','Bold')
+       axis([0 1.5 0 1])
      subplot(3,1,2)
-       plot (freqs/omega_a,PSDeta,linestyles{k},'LineWidth',1)
+       plot (freqs/omega_a,PSDeta/(sigma_w^2),linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_\eta','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.03])
+       ylabel('\Phi_\eta/\sigma_w^2','FontSize',14,'FontWeight','Bold')
+       axis([0 1.5 0 1])
      subplot(3,1,3)
-       plot (freqs/omega_a,PSDalpha,linestyles{k},'LineWidth',1)
+       plot (freqs/omega_a,PSDalpha/(sigma_w^2),linestyles{k},'LineWidth',1)
        hold on       
        xlabel('\omega/\omega_\alpha','FontSize',14,'FontWeight','Bold')
-       ylabel('\Phi_\alpha','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.01])
+       ylabel('\Phi_\alpha/\sigma_w^2','FontSize',14,'FontWeight','Bold')
+       axis([0 1.5 0 1])
        
 %    % Compute rms and correlation coefficient.
 %    % It can be checked that trapz{PSDKarmanX+2PSDKarman} gives sigma_w.

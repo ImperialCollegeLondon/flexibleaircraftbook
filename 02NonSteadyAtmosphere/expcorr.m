@@ -1,9 +1,9 @@
-% Function expcorr
-% Compute the PSD of a mass/spring to an exponentially-correlated noise.
+% Expcorr: Compute the PSD of a mass/spring to an exponentially-correlated 
+% noise.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: April 2022. 
-%%%%%%%%%%%%%%%%%%%
+% Latest update: December 2026. 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 
 % Damping coefficient.
