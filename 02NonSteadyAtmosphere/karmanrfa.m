@@ -6,16 +6,19 @@
 %  Note: Frequencies are normalized by T=aL/V.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: November 2014. 
-%%%%%%%%%%%%%%%%%%%%
+% Latest update: December 2026.
+%
+% Note: plots in the book are missing the complex part of G_{wn}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 close all, clear all
 
 omega=0:0.01:100;  % Nondimensional angular frequency.
 
 % Define frequency-domain analytic function.
-fkarman=@(xx) (1 +sqrt(8/3)*xx) ./ (1 + xx).^(11/6);
-GKarman  = frd(fkarman(omega),omega);
-PSDKarman= (1+(8/3)*(omega).^2) ./ (1+ (omega).^2).^(11/6);
+fkarman=@(xx) (1 +sqrt(8/3)*1j*xx) ./ (1 + 1j*xx).^(11/6);
+GKarman     = frd(fkarman(omega),omega);
+GKarmanconj = frd(conj(fkarman(omega)),omega);
+PSDKarman   = freqresp(GKarman*GKarmanconj,omega);
 
 % Campbell's Rational function approximation. Generate PSD values for
 % the range of non-dimensional omega defined above.
