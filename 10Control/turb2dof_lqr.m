@@ -7,7 +7,7 @@
 %
 % Notes (Dec 2026):
 % -PSD book results wrongly use sigma_w instead of sigma_w^2.
-% -All results are now in physical time for clarity.
+% -Analysis are now made in physical time.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 addpath('../03Airfoil/')

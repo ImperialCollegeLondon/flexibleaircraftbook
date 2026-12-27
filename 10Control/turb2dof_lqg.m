@@ -2,8 +2,11 @@
 % turb2dof_lqq.m: Continuous turbulence response of 2-DoF airfoil in 
 %                 closed-loop with LQG control.
 %
-% Copyright, Rafael Palacios, October 2020
-%            r.palacios@imperial.ac.uk
+% Author: Rafael Palacios, r.palacios@imperial.ac.uk
+% Last update: December 2026
+%
+% Notes (Dec 2026):
+% -PSD book results wrongly use sigma_w instead of sigma_w^2.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
 
@@ -277,11 +280,11 @@ for k=1:3
    % Plot PSD.
    figure(3)
      subplot(3,1,1)
-       plot(freqs/omega_a,sigma_w*PSDKarman(freqs*c/(2*Vinf))*c/(2*Vinf),...
+       plot(freqs/omega_a,sigma_w*PSDKarman(freqs*c/(2*Vinf))*2/c,...
             linestyles{k},'LineWidth',1)
        hold on
        ylabel('\Phi_{w}','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.02])
+       axis([0 1.5 0 0.1])
      subplot(3,1,2)
        plot (freqs/omega_a,PSDeta,linestyles{k},'LineWidth',1)
        hold on
