@@ -9,6 +9,8 @@
 % -PSD book results wrongly use sigma_w instead of sigma_w^2.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clear all, close all
+addpath('../03Airfoil/')
+
 
 % Problem parameters:
 rho=1; c=1; omega_a=1;    % Results are independent of this choice. This
@@ -34,37 +36,8 @@ freqs=[0.01:.002:2]*omega_a; % Physical frequencies for plots.
 
 
 %% Obtain a rational-function approximation to Theodorsen:
-theod=@(xx) besselh(1,2,xx)./(besselh(1,2,xx)+i*besselh(0,2,xx));
-deltak=0.01;
-k=0:deltak:5;
-Wk=ones(size(k));
-Wk(1:1/deltak)=100;
-systh=frd(theod(k)-0.5,k);
-systh4=fitmagfrd(systh,Na,1,Wk)+0.5;
-
-% Identify Jones-type approximation.
-b=-pole(systh4);
-pol=poly(pole(systh4))-poly(zero(systh4))/2;
- 
- A=zeros(Na);
- for i1=1:Na
-     A(1,i1)=A(1,i1)+1;
-     for i2=1:Na, if i2 ~= i1
-      A(2,i1)=A(2,i1)+b(i2);
-     for i3=1:Na, if i3<i2 && i3~=i1
-      A(3,i1)=A(3,i1)+b(i2)*b(i3);
-     for i4=1:Na, if i4<i3 && i4<i2 && i4~=i1
-      A(4,i1)=A(4,i1)+b(i2)*b(i3)*b(i4);
-     for i5=1:Na, if i5<i4 && i5<i3 && i5<i2 && i5~=i1
-      A(5,i1)=A(5,i1)+b(i2)*b(i3)*b(i4)*b(i5);
-     end, end, end, end, end, end, end, end
- end
-a=A\pol(1:Na)';
-% Check that the sum of a is 0.5, which is not enforced.
-if abs(sum(a)-0.5) > 0.01
-    stop 'Needs a better RFA'
-end
-clear A pol
+Na=4;
+[a,b]=theodorsen_ajbj(Na);
 
 %% Use Jones' approximation to Sears.
 a_g=[0.5 0.5]';
@@ -286,18 +259,18 @@ for k=1:3
             linestyles{k},'LineWidth',1)
        hold on
        ylabel('\Phi_{w}/\sigma_w^2','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.1])
+     %  axis([0 1.5 0 0.1])
      subplot(3,1,2)
        plot (freqs/omega_a,PSDeta,linestyles{k},'LineWidth',1)
        hold on
        ylabel('\Phi_\eta/\sigma_w^2','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.03])
+     %  axis([0 1.5 0 0.03])
      subplot(3,1,3)
        plot (freqs/omega_a,PSDalpha,linestyles{k},'LineWidth',1)
        hold on       
        xlabel('\omega/\omega_\alpha','FontSize',14,'FontWeight','Bold')
        ylabel('\Phi_\alpha/\sigma_w^2','FontSize',14,'FontWeight','Bold')
-       axis([0 1.5 0 0.01])
+      % axis([0 1.5 0 0.01])
        
 %    % Compute rms and correlation coefficient.
 %    % It can be checked that trapz{PSDKarmanX+2PSDKarman} gives sigma_w.
