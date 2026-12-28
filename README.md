@@ -32,13 +32,13 @@ To ensure local helper modules import cleanly, launch Jupyter from the relevant 
 | [`01Introduction/`](01Introduction/) | Linear time-invariant system examples |
 | [`02NonSteadyAtmosphere/`](02NonSteadyAtmosphere/) | Turbulence spectra, correlations, RFAs, and `helpers_turb.py` |
 | [`03Airfoil/`](03Airfoil/) | Unsteady thin-airfoil theory, flutter, gusts, turbulence, and `airfoil_helpers.py` |
-| [`04RigidAircraft/`](04RigidAircraft/) | Rigid glider trim/stability and pitch PSD |
+| [`04RigidAircraft/`](04RigidAircraft/) | Trim and stability of a rigid glider and pitch PSD to turbulence |
 | [`05Quasisteady/`](05Quasisteady/) | Flexible glider quasi-steady trim and stability |
 | [`06FlexibleAircraft/`](06FlexibleAircraft/) | Free-beam modal and nonlinear elastodynamic simulations (`freebeam/`) |
 | [`07UnsteadyAero/`](07UnsteadyAero/) | Discrete-vortex unsteady aerodynamics, ROMs, and `helpers_vortex2d.py` |
 | [`08NLBeams/`](08NLBeams/) | Static nonlinear cantilever beam (`cantilever_static.ipynb`) |
-| [`10Control/`](10Control/) | LQR/LQG gust alleviation for a 2-DoF airfoil |
-| [`extra/raes23/`](extra/raes23/) | Supplementary scripts for the 2023 RAeS lecture |
+| [`10Control/`](10Control/) | LQR/LQG gust alleviation for a 2-DoF airfoil in a turbulent flow |
+| [`extra/raes23/`](extra/raes23/) | Loewner matrix aerodynamics, for the book's upcoming second edition |
 
 ## Changelog
 
