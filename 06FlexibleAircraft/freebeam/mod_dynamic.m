@@ -5,7 +5,7 @@ x0 = zeros(4*N+3,1);
 % x0(3,1)=0.1*pi/2;  
 % x0(2,1)= x0(3,1)*L/2;
 
-% Constant normal force at the free end.
+% Ramped force couple (pure moment -Fmax*L) at root and tip.
 F=zeros(2*N+3,1);
 F(3,1)=-Fmax*L;
 F(3+2*N-1,1)=Fmax;
@@ -24,7 +24,9 @@ F(3+2*N-1,1)=Fmax;
 xmodal0=zeros(3+2*Nflexmodes,1);
 Fmodal=transpose(V1(:,1:3+Nflexmodes))*F;
 [t,xmodal]=ode45(@flinear,[0:dt:tfinal],xmodal0);
-x1=[xmodal(:,1:3) xmodal(:,Nflexmodes+4:end)]*transpose(V1(:,1:3+Nflexmodes));
+v1_rigid=xmodal(:,1:3+Nflexmodes)*transpose(V1(1:3,1:3+Nflexmodes));
+xi1     =xmodal(:,Nflexmodes+4:end)*transpose(V1(4:end,4:3+Nflexmodes));
+x1      =[v1_rigid, xi1];
 
 
 
@@ -33,8 +35,8 @@ x1=[xmodal(:,1:3) xmodal(:,Nflexmodes+4:end)]*transpose(V1(:,1:3+Nflexmodes));
 figure
 subplot(3,1,1)
 plot(t,xmodal(:,3),'k','LineWidth',2)
-ylabel('q_3','FontSize',16)
-legend(['EI=' int2str(EI) ' Nm^2'])
+ylabel('dq_3/dt','FontSize',16)
+legend(['EI=' num2str(EI) ' Nm^2'])
 subplot(3,1,2)
 plot(t,xmodal(:,Nflexmodes+5),'k','LineWidth',2)
 ylabel('q_5','FontSize',16)
@@ -48,14 +50,14 @@ xlabel('t (s)','FontSize',16)
 % Create beam deformation plot.
 out1=post_snaps(rBP,x1(:,1:3),x1(:,4:2:end),dt,20);
 
-% Compare rigid and modal solution at the free end.
+% Compare rigid and modal solution at reference-frame origin B (x=0).
 figure
 subplot(1,2,1)
     plot(t,x_rigid(:,2),'k:','LineWidth',2)
     hold on
     plot(t,x1(:,2),'k--','LineWidth',2)
     ylabel('v_z (m/s)')
-    legend('Rigid',['EI=' int2str(EI) ' Nm^2'])
+    legend('Rigid',['EI=' num2str(EI) ' Nm^2'])
     grid on
 
 subplot(1,2,2)
@@ -72,7 +74,6 @@ figure
     xlabel('t (s)')
     grid on
     
-
 
 
 
@@ -109,13 +110,16 @@ subplot(2,1,2)
     grid on
 
 figure
-    for i=1:length(t)
-     KinEnergy(i)=1/2* x2(i,1:2*N+3)*M0*x2(i,1:2*N+3)';
-     PotEnergy(i)=1/2* x2(i,2*N+4:end)*Kss*x2(i,2*N+4:end)';
-    end
+    v_all=x2(:,1:2*N+3);
+    xi_all=x2(:,2*N+4:end);
+    KinEnergy=0.5*sum((v_all*M0).*v_all,2);
+    PotEnergy=0.5*sum((xi_all*Kss).*xi_all,2);
     plot(t,KinEnergy,'k--'), hold on
     plot(t,PotEnergy,'k')
     plot(t,KinEnergy+PotEnergy)
+    xlabel('t (s)')
+    ylabel('Energy')
+    legend('Kinetic Energy','Potential Energy','Total Energy')
     grid on
 
 out2=post_snaps(rBP,x2(:,1:3),x2(:,2*N+4:2:end-1),dt,10);
@@ -143,9 +147,7 @@ end
 
 % Nonlinear rigid solution.    
 function dxdt = frigid(t,x)
-  global invM0 Kss m IB rcgcross Mrx Mpx Mxx F N
-  global Tmax
-  global invMrigid
+  global M0 m rcgcross F Tmax
     vB=x(1:2);
     oB=x(3);
     
@@ -158,33 +160,30 @@ function dxdt = frigid(t,x)
     if t<Tmax
       Force=Force*t/Tmax;
     end
-   dxdt = invMrigid*(Force - C*x);
+   dxdt = M0(1:3,1:3)\(Force - C*x);
 end
 
 
-% Nonlinear solution.    
+% Nonlinear solution (constant-M0 Boltzmann-Hamel equations).
 function dxdt = fnln(t,x)
-  global invM0 Kss m IB rcgcross Mrx Mpx Mxx F N
-  global Tmax
+  global M0 Kss m rcgcross Mrx F Tmax
     Nxi=(length(x)-3)/2;
-    vB=x(1:2);
-    oB=x(3);
-    oBcross=[[0 oB]; [-oB 0]];
+    v0=x(1); v1=x(2); oB=x(3);
+    ve=x(4:Nxi+3);
+    xi=x(Nxi+4:end);
 
-    C=zeros(Nxi+3);
-    C=[[m*oBcross       -m*oBcross*rcgcross    2*oBcross*Mrx];
-       [zeros(1,2)       m*rcgcross(2)*vB(1)   2*oB*Mpx];
-       [Mrx'*oBcross     -oB*Mpx'             zeros(Nxi)]];
-       
-    A=[[-C [zeros(3,Nxi); -Kss]];
-       [zeros(Nxi,3) eye(Nxi) zeros(Nxi)]];
-   
-    Force=[F; zeros(Nxi,1)];
+    mrx_ve = Mrx(2,:)*ve;
+    cv = zeros(Nxi+3,1);
+    cv(1) = oB*(m*v1 - m*rcgcross(2)*oB + mrx_ve);
+    cv(2) = -oB*(m*v0);
+    cv(3) = v0*(m*rcgcross(2)*oB - mrx_ve);
+
+    rhs = F;
     if t<Tmax
-      Force=Force*t/Tmax;
+      rhs = rhs*(t/Tmax);
     end
-   dxdt =[[invM0    zeros(Nxi+3,Nxi)]; ...
-          [zeros(Nxi,Nxi+3) eye(Nxi)  ]] ...
-         * (A * x + Force);
+    rhs = rhs - cv;
+    rhs(4:end) = rhs(4:end) - Kss*xi;
+    dxdt = [M0 \ rhs; ve];
 end
 % eof

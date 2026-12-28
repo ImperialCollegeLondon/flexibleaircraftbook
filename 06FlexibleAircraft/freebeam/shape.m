@@ -9,17 +9,16 @@
 function Nfun=shape(x,L,n)
 
 if any(x<0) || any(x>L)
-  disp('x out of bounds in SHAPE routine')
-  return
+  error('x out of bounds in %s', mfilename)
+elseif n==1
+  Nfun= 1 - 3*x.^2/L^2 + 2*x.^3/L^3;
+elseif n==2
+  Nfun= x - 2*x.^2/L   +   x.^3/L^2;
+elseif n==3
+  Nfun=     3*x.^2/L^2 - 2*x.^3/L^3;
+elseif n==4
+  Nfun=   -   x.^2/L   +   x.^3/L^2;
 else
-  if n==1
-    Nfun= 1 - 3*x.^2/L^2 + 2*x.^3/L^3;
-  elseif n==2
-    Nfun= x - 2*x.^2/L   +   x.^3/L^2;
-  elseif n==3
-    Nfun=     3*x.^2/L^2 - 2*x.^3/L^3;
-  elseif n==4
-    Nfun=   -   x.^2/L   +   x.^3/L^2;
-  end
+  error('n must be 1, 2, 3, or 4')
 end
 

@@ -8,10 +8,11 @@
 %     i,j=4: rotation at second node.
 function StiffMat=Kmat(EI,L)
 
+StiffMat=zeros(4,4);
 for i=1:4
   for j=1:4
     KFun = @(x)EI*shapeder2(x,L,i).*shapeder2(x,L,j);
-    StiffMat(i,j)=quadl(KFun,0,L);
+    StiffMat(i,j)=integral(KFun,0,L);
   end
 end
 

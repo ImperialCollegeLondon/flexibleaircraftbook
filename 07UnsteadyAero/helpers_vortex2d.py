@@ -37,15 +37,8 @@ def vortex_getsys(Nb, Nw, xa):
         x(n+1) = A x(n) + B w(n+1),    y(n+1) = C x(n) + D w(n+1).
     """
 
-    # Dissipation factor in the last wake panel. The tabulated values were tunedfor the slowest eigenvalue, in continuous time, to be about -0.001. Other discretizations use the default and have different damping (e.g., -0.0049 for Nb=40, Nw=1200). This makes little difference to most results.
+    # Dissipation factor in the last wake panel. The tabulated values were tuned for the slowest eigenvalue, in continuous time, to be about -0.001. Other discretizations use the default and have different damping (e.g., -0.0049 for Nb=40, Nw=1200). This makes little difference to most results.
     epsilon = 2.5e-4
-    if Nw == Nb * 30:
-        if Nb == 100:
-            epsilon = 0.2074e-4
-        elif Nb == 20:
-            epsilon = 1.0193e-4
-        elif Nb == 8:
-            epsilon = 2.5439e-4
     if Nb == 100:
         if Nw == Nb * 5:
             epsilon = 0.2224e-4
@@ -59,8 +52,13 @@ def vortex_getsys(Nb, Nw, xa):
             epsilon = 0.2426e-4
         else:
             epsilon = 0.2e-4
+    elif Nw == Nb * 30:
+        if Nb == 20:
+            epsilon = 1.0193e-4
+        elif Nb == 8:
+            epsilon = 2.5439e-4
 
-    # Discrete-time state-space equations are first written in descriptor form, i.e., E x(n+1) = F x(n) + G w(n+1), and then rewritten in the regular form x(n+1) = A x(n) + B w(n+1). To speed up the process, we don't the inversion of E directly (as it is done in the matlab version).
+    # Discrete-time state-space equations are first written in descriptor form, i.e., E x(n+1) = F x(n) + G w(n+1), and then rewritten in the regular form x(n+1) = A x(n) + B w(n+1). To speed up the process, we avoid inverting E directly (unlike the original MATLAB version).
      
     # Non-penetration condition at the collocation points, Eq. (7.2):
     #   Kb Gamma_b(n+1) + Kw Gamma_w(n+1) = -w(n+1).
@@ -74,7 +72,7 @@ def vortex_getsys(Nb, Nw, xa):
     # The wake equations are already explicit, except for the first wake vortex, which depends on Gamma_b(n+1). They are written as
     #   Gamma_w(n+1) = P x(n) - e1 sum(Gamma_b(n+1)), e1 = [1, 0, ..., 0]^T,
     # where the rows of P are:
-    #   First: Kutta-Joukowski condition, Eq. (7.2). The circulation shed into the first wake panel balances the change of total bound circulation.
+    #   First: Kutta-Joukowski condition, Eq. (7.3). The circulation shed into the first wake panel balances the change of total bound circulation.
     #   Others: wake convection, Eq. (7.4). Each vortex takes the previous value of its upstream neighbour. The last one also accumulates the vorticity that reaches it, and slowly dissipates it.
     # Substituting them above leaves a system with only the Nb bound vortices,
     #   (Kb - Kw e1 1^T) Gamma_b(n+1) = -Kw P x(n) - w(n+1).
@@ -100,17 +98,16 @@ def vortex_getsys(Nb, Nw, xa):
     A[Nb, :] -= np.sum(A[:Nb, :], axis=0)
     B[Nb, :] = -np.sum(B[:Nb, :], axis=0)
 
-    # Output equations, y(n) = C x(n) + D u (n), where y includes lift and moment coefficients, Eqs. (7.6) and (7.7). A first-order forward Euler is used for Gamma'.
+    # Output equations, y(n) = C x(n) + D u(n), where y includes lift and moment coefficients, Eqs. (7.6) and (7.7). A first-order forward Euler is used for Gamma'.
     C = np.zeros((2, N))
     Y = np.zeros((2, Nb))
-    for jj in range(Nb):
-        # Lift.
-        C[0, jj] = 2.0 - 2.0 * (Nb - jj)
-        Y[0, jj] = 2.0 * (Nb - jj)
-        # Moment.
-        beta = np.sum(xa[jj:Nb])
-        C[1, jj] = -2.0 * xa[jj] + 2.0 * beta
-        Y[1, jj] = -2.0 * beta
+    n_rem = Nb - np.arange(Nb)
+    C[0, :Nb] = 2.0 - 2.0 * n_rem
+    Y[0, :Nb] = 2.0 * n_rem
+    xa_b = np.asarray(xa[:Nb], dtype=float)
+    beta = np.cumsum(xa_b[::-1])[::-1]
+    C[1, :Nb] = -2.0 * xa_b + 2.0 * beta
+    Y[1, :Nb] = -2.0 * beta
 
     # Substitute Gamma_b(n+1) using the state equation.
     C = C + Y @ A[:Nb, :]
@@ -233,6 +230,12 @@ def discrete_balred_matchdc(A, B, C, D, T_schur, Q, theta_max, orders, n_gl=12):
         if not 1 <= r <= r_max:
             raise ValueError(f"Reduced order {r} must be between 1 and {r_max}.")
 
+    # Precompute (I - A)^{-1} factor (via already-computed complex Schur) and B solve.
+    I_T = np.array(-T_schur, dtype=complex, order="F")
+    I_T[diag, diag] = 1.0 - lam
+    inv_I_A_B = (Q @ linalg.solve_triangular(I_T, QtB, lower=False, check_finite=False)).real
+    C_inv_I_A_B = C @ inv_I_A_B
+
     roms = {}
     for r in orders:
         # Balancing transformation for the r states retained: x_r = Tr x and
@@ -241,29 +244,22 @@ def discrete_balred_matchdc(A, B, C, D, T_schur, Q, theta_max, orders, n_gl=12):
         Tr = (inv_sqrt_s[:, None] * U[:, :r].T) @ Zo.T
         Tr_pinv = Zc @ (Vt[:r, :].T * inv_sqrt_s[None, :])
 
-        # Complement bases via Householder QR (Tr @ V2 = 0, U2.T @ Tr_pinv = 0)
-        # for the N-r states to be removed. This avoids balancing them, which
-        # would be ill-conditioned due to their very small singular values.
-        Q_tr, _ = linalg.qr(Tr.T, mode="full")
-        V2 = Q_tr[:, r:]
-        Q_tp, _ = linalg.qr(Tr_pinv, mode="full")
-        U2 = Q_tp[:, r:]
-        W2 = linalg.solve(U2.T @ V2, U2.T)  # Scaled such that W2 @ V2 = I.
-
-        # System in the new coordinates: retained (1) and removed (2) states.
-        A11, A12 = Tr @ A @ Tr_pinv, Tr @ A @ V2
-        A21, A22 = W2 @ A @ Tr_pinv, W2 @ A @ V2
-        B1, B2 = Tr @ B, W2 @ B
-        C1, C2 = C @ Tr_pinv, C @ V2
-
-        # Singular perturbation: instead of truncating x2, assume that it is in
-        # equilibrium, x2(n+1) = x2(n), which gives
-        #   x2 = (I - A22)^{-1} (A21 x1 + B2 u).
-        # This is exact in steady state, so it preserves the DC gain.
-        I_A22 = np.eye(N - r) - A22
-        X_A = linalg.solve(I_A22, A21)
-        X_B = linalg.solve(I_A22, B2)
-        roms[r] = (A11 + A12 @ X_A, B1 + A12 @ X_B, C1 + C2 @ X_A, D + C2 @ X_B)
+        # Exact singular perturbation (MatchDC) via block inversion of T(I - A)T^{-1}:
+        #   M1 = Tr (I - A)^{-1} Tr_pinv = (I - Ar)^{-1}
+        #   Br = M1^{-1} Tr (I - A)^{-1} B
+        #   Cr = C (I - A)^{-1} Tr_pinv M1^{-1}
+        #   Dr = D + C (I - A)^{-1} B - C (I - A)^{-1} Tr_pinv Br
+        inv_I_A_Tp = (
+            Q @ linalg.solve_triangular(I_T, Q.conj().T @ Tr_pinv, lower=False, check_finite=False)
+        ).real
+        M1 = Tr @ inv_I_A_Tp
+        M1_lu = linalg.lu_factor(M1)
+        Ar = np.eye(r) - linalg.lu_solve(M1_lu, np.eye(r))
+        Br = linalg.lu_solve(M1_lu, Tr @ inv_I_A_B)
+        C_inv_Tp = C @ inv_I_A_Tp
+        Cr = linalg.lu_solve(M1_lu, C_inv_Tp.T, trans=1).T
+        Dr = D + C_inv_I_A_B - C_inv_Tp @ Br
+        roms[r] = (Ar, Br, Cr, Dr)
 
         rho = np.max(np.abs(linalg.eigvals(roms[r][0])))
         if rho >= 1.0:

@@ -9,18 +9,17 @@
 function Nder2=shapeder2(x,L,n)
 
 if any(x<0) || any(x>L)
-  disp('x out of bounds in SHAPE routine')
-  return
+  error('x out of bounds in %s', mfilename)
+elseif n==1
+  Nder2= - 6/L^2 + 12*x/L^3;
+elseif n==2
+  Nder2= - 4/L   +  6*x/L^2;
+elseif n==3
+  Nder2=   6/L^2 - 12*x/L^3;
+elseif n==4
+  Nder2= - 2/L   +  6*x/L^2;
 else
-  if n==1
-    Nder2= - 6/L^2 + 12*x/L^3;
-  elseif n==2
-    Nder2= - 4/L   +  6*x/L^2;
-  elseif n==3
-    Nder2=   6/L^2 - 12*x/L^3;
-  elseif n==4
-    Nder2= - 2/L   +  6*x/L^2;
-  end
+  error('n must be 1, 2, 3, or 4')
 end
 
 % eof
