@@ -1,21 +1,21 @@
 % vortex_precond.m
 %
 %  Loewner interpolation with frequency-limited preconditioning for the 
-%  state-spaceformulation of the 2D airfoil unsteady aerodynamics using the
+%  state-space formulation of the 2D airfoil unsteady aerodynamics using the
 %  discrete vortex method.
 %
 %  It has been modified from Example 7.2 in Palacios & Cesnik (CUP, 2023)
 %   https://doi.org/10.1017/9781108354868
 %
 %  A single dependency on each of the 3 degree of freedom is now included, 
-%  with derivatives introduce through a second-oder operator.
+%  with derivatives introduced through a second-order operator.
 %
 %  This results appeared in a RAeS'23 conference paper
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: Sept 2023. Needs Matlab2023b
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 addpath('../../07UnsteadyAero')
 
 Nb=50;                         % Number of segments on aerofoil
@@ -53,7 +53,7 @@ for j=1:Nb
 end
 
 if 1
-    % Build the full system and its rrequency-limited balanced approximation. 
+    % Build the full system and its frequency-limited balanced approximation. 
     sys=sysa*W;
     R2 = reducespec(sys,"balanced");
     R2.Options.FreqIntervals = [0,5];
@@ -91,7 +91,7 @@ A=freqresp(rsys,k);
 
 % Plot polynomial preconditioning vs the actual matrix.
 if 1
-    figure
+    Ai=zeros(2,3,numk);
     for jj=1:numk
         ik=1i*k(jj);
         Ai(:,:,jj)=A_0i+ik*A_1i+(ik^2)*A_2i;
@@ -114,15 +114,18 @@ end
 
 
 % Obtain samples of approximate residual TF.
+Hi=zeros(numk+1,3,3);
 for jj=1:numk
     ik=1i*k(jj);
     Hi_temp=reshape(A(:,:,jj),2,3)-A_0i-ik*A_1i-(ik^2)*A_2i;
     Hi(jj,1:2,1:3)=Hi_temp(1:2,1:3);
-    Hi(jj,3,1:3)=Hi_temp(2,1:3); % Added to have a rectangular matrix.
+    Hi(jj,3,1:3)=Hi_temp(2,1:3); % Added to have a square matrix.
 end
 
 
 % Rescale to one at k=0 and add a zero at a large number
+ScalingY=zeros(3,3);
+ScalingU=zeros(3,3);
 for kk=1:3
    ScalingY(kk,kk)=max(max(abs(Hi(:,kk,:))));
 end
@@ -130,11 +133,11 @@ for jj=1:3
    ScalingU(jj,jj)=max(max(abs(Hi(:,:,jj))));
 end
 for jj=1:numk
-   Hi(jj,1:3,1:3)=inv(ScalingY)*reshape(Hi(jj,1:3,1:3),3,3)*inv(ScalingU);
+   Hi(jj,1:3,1:3)=ScalingY \ reshape(Hi(jj,1:3,1:3),3,3) / ScalingU;
 end
 numk=numk+1;
 k=[k 10];
-Hi(numk,1:2,1:3)=0;
+Hi(numk,1:3,1:3)=0;
 
 if 0
     figure
@@ -155,22 +158,29 @@ end
 nrows=3;
 ncols=nrows; % Need a bit of work to take separate numbers. For this example
              % we just repeat one row.
-Vl=[]; Wr=[];
+Ml=zeros(1,numk);
+Mr=zeros(1,numk);
+Vl=zeros(numk*nrows,ncols);
+Wr=zeros(nrows,numk*ncols);
 for ii=1:numk
     if mod(ii,2)==1 % odd numbers
       Ml(ii)  = 1i*k(ii);
       Ml(ii+1)=-1i*k(ii);
-      Vl(end+1:end+nrows,:)= (reshape(Hi(ii,:,:),nrows,ncols));
-      Vl(end+1:end+nrows,:)= (reshape(conj(Hi(ii,:,:)),nrows,ncols));
+      Hblk=reshape(Hi(ii,:,:),nrows,ncols);
+      Vl((ii-1)*nrows+1:ii*nrows,:)=Hblk;
+      Vl(ii*nrows+1:(ii+1)*nrows,:)=conj(Hblk);
     else
       Mr(ii-1)= 1i*k(ii);
       Mr(ii)  =-1i*k(ii);
-      Wr(:,end+1:end+ncols)= (reshape(Hi(ii,:,:),nrows,ncols));
-      Wr(:,end+1:end+ncols)= (reshape(conj(Hi(ii,:,:)),nrows,ncols));
+      Hblk=reshape(Hi(ii,:,:),nrows,ncols);
+      Wr(:,(ii-2)*ncols+1:(ii-1)*ncols)=Hblk;
+      Wr(:,(ii-1)*ncols+1:ii*ncols)=conj(Hblk);
     end
 end
 
 % Construct Loewner matrix
+Loew=zeros(numk*nrows,numk*ncols);
+Loes=zeros(numk*nrows,numk*ncols);
  for ii=1:numk
      i1=nrows*(ii-1);
      for jj=1:numk
@@ -183,8 +193,9 @@ end
      end
  end
 
-% Tranform into a real system.
+% Transform into a real system.
 s2=1/sqrt(2);
+Jl=zeros(numk*nrows,numk*nrows);
 for ii=1:numk/2
     i1=(2*nrows)*(ii-1);
     Jl(i1+1:i1+nrows,i1+1:i1+nrows)=s2*eye(nrows);
@@ -246,9 +257,7 @@ for ii=1:length(Nmax)
     %     'Unstable system'
     % end
 end
-legend('Ref', [int2str(Nmax(1)) ' states'],...
-              [int2str(Nmax(2)) ' states'],...
-              [int2str(Nmax(3)) ' states'])
+legend(['Ref', arrayfun(@(n) [int2str(n) ' states'], Nmax, 'UniformOutput', false)])
 
 
 % eof

@@ -8,14 +8,14 @@
 %   https://doi.org/10.1017/9781108354868
 %
 %  A single dependency on each of the 3 degree of freedom is now included, 
-%  with derivatives introduce through a second-order operator.
+%  with derivatives introduced through a second-order operator.
 %
 %  This results appeared in a RAeS'23 conference paper
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: Sept 2023. Needs Matlab2023b+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 addpath('../../07UnsteadyAero')
 
 Nb=50;                         % Number of segments on aerofoil
@@ -89,15 +89,11 @@ for ii=1:length(Nrom)
         subplot(2,3,(kk-1)*3+jj)
            Z=squeeze(magrsys(kk,jj,:).*exp(1i*phasersys(kk,jj,:)*pi/180));
            yyaxis left,  plot(wbode,real(Z),linestyles{ii},'LineWidth',2)
-           xlabel('k','FontSize',12,'FontWeight','bold')
-           ylabel(['A' int2str(kk) int2str(jj)],'FontSize',12,'FontWeight','bold')
            yyaxis right, plot(wbode,imag(Z),linestyles{ii},'LineWidth',2)
       end
     end
 end
-legend('Full',[int2str(Nrom(1)) ' states'],...
-              [int2str(Nrom(2)) ' states'],...
-              [int2str(Nrom(3)) ' states'])
+legend(['Full', arrayfun(@(n) [int2str(n) ' states'], Nrom, 'UniformOutput', false)])
 
 
 % eof

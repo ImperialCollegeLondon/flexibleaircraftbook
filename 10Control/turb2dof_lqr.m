@@ -9,7 +9,7 @@
 % -PSD book results wrongly use sigma_w instead of sigma_w^2.
 % -Analysis are now made in physical time.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 addpath('../03Airfoil/')
 
 % Problem parameters:
@@ -96,6 +96,9 @@ A_4 = [[CLa0qs CLa1qs CLd1qs];
        [0      0      0]];
 
 % State-space matrices for unsteady aero - Eq. (3.69)
+A_a=zeros(3*Na,3*Na);
+B_a=zeros(3*Na,3);
+C_a=zeros(2,3*Na);
 for j=1:Na
   A_a((j-1)*3+1:j*3,(j-1)*3+1:j*3)=-eye(3)*b(j);
   B_a((j-1)*3+1:j*3,1:3)=eye(3);
@@ -103,6 +106,9 @@ for j=1:Na
 end
 
 % State-space matrices for gust aero.
+A_g=zeros(Ng,Ng);
+B_g=zeros(Ng,1);
+C_g=zeros(2,Ng);
 for j=1:Ng
    A_g(j,j)=-b_g(j);
    B_g(j,1)=1;
@@ -120,21 +126,20 @@ K=[[k_h 0];[0 k_a/(c^2/4)]];
 qinf=1/2*rho*Vinf^2;
 
 M_ae=(4*Vinf^2/c^2)*M - qinf *kappa_g*A_2(:,1:2);
-invM=inv(M_ae);
 C_ae= - qinf *kappa_g*(A_1-(1/2)*A_4);
 K_ae= - qinf *kappa_g*A_0;
 K_ae(1:2,1:2)=K_ae(1:2,1:2)+ K;
 
 % DoFs in A_ae: eta, alpha, delta, eta', alpha', delta', x_a, x_g
 A_ae=[[zeros(3)        eye(3)      zeros(3,3*Na)          zeros(3,Ng)          ];
-    [ -invM*K_ae    -invM*C_ae   invM*qinf*kappa_g*C_a  invM*qinf*kappa_g*C_g];
+    [ -M_ae\K_ae    -M_ae\C_ae   M_ae\(qinf*kappa_g*C_a)  M_ae\(qinf*kappa_g*C_g)];
     [zeros(1,3)      zeros(1,3)  zeros(1,3*Na)          zeros(1,Ng)          ];
     [zeros(3*Na,3)   B_a         A_a                    zeros(3*Na,Ng)       ];
     [zeros(Ng,3)     zeros(Ng,3) zeros(Ng,3*Na)         A_g                  ]];
 
 % inputs: \ddot{delta}, w_g
 B_ae=[[zeros(3,1)                    zeros(3,1)];
-    [invM*qinf*kappa_g*A_2(:,3)    zeros(2,1)];
+    [M_ae\(qinf*kappa_g*A_2(:,3))  zeros(2,1)];
     [1                             0         ];
     [zeros(3*Na,1)                 zeros(3*Na,1)]; 
     [zeros(Ng,1)                   B_g]];
@@ -148,12 +153,24 @@ C_ae=[eye(3) zeros(3) zeros(3,3*Na) zeros(3,Ng)];
 A_ol=(2*Vinf/c)*A_ae;
 B_ol=(2*Vinf/c)*B_ae;
 
-% Obtain time history of Gaussian noise. Use same one for all controllers.
+% Obtain time history of Gaussian noise and turbulence input (shared across all controllers).
 Ntimes=20000;              % Number of time steps.
 deltaw=randn(Ntimes+1,1);  % White noise.
 
+% Campbell Rational function approximation, in terms of omega*T.
+T=aturb*lturb/Vinf;
+GCampbell=sqrt(T/(pi*aturb)) ...
+         *tf([sqrt(8/3) 1],[1 1]) ...
+         *tf([91/12 52 60],[935/216 561/12 102 60]);
+sysCampbell=ss(GCampbell,'minimal');
+
+dt=0.01/T; t_nd=0:dt:Ntimes*dt; % Time is normalized by T.
+[w,t_nd]=lsim(sysCampbell,deltaw,t_nd','foh');
+
+% Precompute input turbulence PSD in dimensional angular frequency.
+psd_w=(sigma_w^2/Vinf)*PSDKarman(freqs/Vinf);
+
 %% Loop through the Q matrices
-k=0;
 linestyles={'b--','b:','b-'};
 markstyles={'bo','bx','bs'};
 casenames={'Open loop', ...
@@ -165,7 +182,7 @@ for k=1:3
 % Define LQR cost.
    Q=diag(ones(3*(Na+2)+Ng,1));
    switch k
-       case 1, Q=0.0001*Q;  % Effective an open loop. This helps looping through Q's.
+       case 1, Q=0.0001*Q;  % Effectively open loop. This helps looping through Q's.
        case 2, Q(1,1)=Qmax;
        case 3, Q(2,2)=Qmax;
    end
@@ -183,7 +200,7 @@ for k=1:3
    ylabel('Im(\lambda) (rad/s)')
    
    
-   %% Compute bode plot to gust inputs on in physical frequencies.
+   %% Compute bode plot to gust inputs in physical frequencies.
    H_ae=freqresp(ss_ae,freqs);
 
    % Plot admittance (from white noise) in terms of the physical frequencies.
@@ -223,22 +240,15 @@ for k=1:3
       xlabel('\omega/\omega_\alpha','FontSize',12,'FontWeight','Bold')
       
    %% Compute the spectral density in dimensional angular frequency.
-   for j1=1:2
-       for j2=1:2
-           for j3=1:length(freqs)
-             psd(j1,j2,j3)=H_ae(j1,1,j3)...
-                          *(sigma_w^2/Vinf)*PSDKarman(freqs(j3)/Vinf)...
-                          *conj(H_ae(j2,1,j3));
-           end
-       end
-   end  
-   PSDeta=squeeze(abs(psd(1,1,:)));
-   PSDalpha=squeeze(abs(psd(2,2,:)));
+   H1=reshape(H_ae(1,1,:),1,[]);
+   H2=reshape(H_ae(2,1,:),1,[]);
+   PSDeta=abs(H1).^2 .* psd_w;
+   PSDalpha=abs(H2).^2 .* psd_w;
    
    % Plot PSD.
    figure(3)
      subplot(3,1,1)
-       plot(freqs/omega_a,(1/Vinf)*PSDKarman(freqs/Vinf),...
+       plot(freqs/omega_a,psd_w/(sigma_w^2),...
             linestyles{k},'LineWidth',1)
        hold on
        ylabel('\Phi_{w}/\sigma_w^2','FontSize',14,'FontWeight','Bold')
@@ -264,19 +274,8 @@ for k=1:3
 
 
 
-    %% Compute time history to gust inputs.
-    % Campbell Rational function approximation, in terms of omega*T.
-    T=aturb*lturb/Vinf;
-    GCampbell=sqrt(T/(pi*aturb)) ...
-             *tf([sqrt(8/3) 1],[1 1]) ...
-             *tf([91/12 52 60],[935/216 561/12 102 60]);
-    sysCampbell=ss(GCampbell,'minimal');
-
-    dt=0.01/T; t=0:dt:Ntimes*dt; % Time is normalized by T.
-
-    % Simulate time response of the compound system to the white noise. 
-    [w,t]=lsim(sysCampbell,deltaw,t','foh'); 
-    [q,t] =lsim(ss_ae,w,T*t,'foh');
+    %% Simulate time response to the precomputed gust input.
+    [q,t] =lsim(ss_ae,w,T*t_nd,'foh');
     rms_q = rms(q);
     fprintf('%-15s: RMS [eta, alpha (rad), delta (rad)] = [%.5f, %.5f, %.5f]\n', ...
             casenames{k}, rms_q(1), rms_q(2), rms_q(3));
