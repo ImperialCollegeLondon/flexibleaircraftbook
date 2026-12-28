@@ -1,9 +1,10 @@
 %% Compute problem matrices.
 % Assemble stiffness matrix.
-Kfull=sparse(2*(N+1),2*(N+1));
+Kfull=zeros(2*(N+1),2*(N+1));
+Ke=Kmat(EI,L/N);
 for i=1:N
   ldofs=2*i-1:2*(i+1); % Local degrees of freedom
-  Kfull(ldofs,ldofs)= Kfull(ldofs,ldofs) + Kmat(EI,L/N);
+  Kfull(ldofs,ldofs)= Kfull(ldofs,ldofs) + Ke;
 end
 Kss=Kfull(adofs,adofs); % Apply boundary conditions
 
@@ -18,12 +19,14 @@ rcgcross=[-rcg(2);rcg(1)];
 IB=(m/3)*L^2;
 Mrx_full=zeros(2,2*(N+1));
 Mpx_full=zeros(1,2*(N+1));
-Mxx_full=sparse(2*(N+1),2*(N+1));
+Mxx_full=zeros(2*(N+1),2*(N+1));
+Mrx_el=Mrx_e(rho_s,L/N);
+Mxx_el=Mxx_e(rho_s,L/N);
 for i=1:N
   ldofs=2*i-1:2*(i+1); % Local degrees of freedom
-  Mrx_full(2,ldofs)    = Mrx_full(2,ldofs)     + Mrx_e(rho_s,L/N);
+  Mrx_full(2,ldofs)    = Mrx_full(2,ldofs)     + Mrx_el;
   Mpx_full(1,ldofs)    = Mpx_full(1,ldofs)     + Mpx_e(rho_s,rBP(i:i+1),L/N);
-  Mxx_full(ldofs,ldofs)= Mxx_full(ldofs,ldofs) + Mxx_e(rho_s,L/N);
+  Mxx_full(ldofs,ldofs)= Mxx_full(ldofs,ldofs) + Mxx_el;
 end
 Mrx=Mrx_full(1:2,adofs);
 Mpx=Mpx_full(1,adofs);

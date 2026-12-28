@@ -6,12 +6,13 @@
 %   https://doi.org/10.1017/9781108354868
 %
 % Note: This code takes 20-30 minutes on a desktop computer. You can reduce
-%       Nb below to speed up your tests (at a small cost in accuracy).
+%       Nb below to speed up your tests (at a small cost in accuracy of the 
+%       full model - the ROMs then converge to the resulting system).
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: August 2023. 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 
 Nb=40;                         % Number of segments on aerofoil
 Nw=Nb*30;                      % Number of segments in wake
@@ -28,20 +29,19 @@ wbode=0.001:0.001:2;           % Frequencies for the Bode plots.
 
 %% Aerofoil system equations in discrete time.
 % Output is lift and moments about the 1/4 chord. 
-[Aa,Ba,Ca,Da]=vortex_getsys(Nb,Nw,x-1/4);  
+[Aa,Ba,Ca,Da]=vortex_getsys(Nb,Nw,x-x_ea);  
 sysa=ss(Aa,Ba,Ca/2/pi,Da/2/pi,2/Nb);
 
 % Contribution of pitch / flap motions to input matrix.
 % Note, expression in book includes 1/Nb, which corresponds to a 
 % first collocation point at the origin of coordinates.
+W=zeros(Nb,4);
 W(1:Nb,1)= 1;
 W(1:Nb,2)= 2*(xi'-x_ea);
-for i=1:Nb
-    if xi(i) >x_fh
-        W(i,3)=1;
-        W(i,4)=2*(xi(i)-x_fh);
-    else
-        W(i,3:4)=0;
+for j=1:Nb
+    if xi(j) > x_fh
+        W(j,3)=1;
+        W(j,4)=2*(xi(j)-x_fh);
     end
 end
 
@@ -64,7 +64,7 @@ end
 
 
 %% Model reduction (balancing)
-[sysb, g, T, Ti]=balreal(sys);
+[sysb, g]=balreal(sys);
 % Plot Hankel singular values.
 figure
 semilogy(g(1:50)/max(g),'ko')
@@ -72,9 +72,9 @@ xlabel('Order, j','FontSize',16,'FontWeight','bold')
 ylabel('Normalized HSV, \sigma_j','FontSize',16,'FontWeight','bold')
 
 [magsys,phasesys]   =bode(sys,wbode);
-[magrsys2,phasesys2]=bode(modred(sysb,3:Nw+Nb),wbode);
-[magrsys3,phasesys3]=bode(modred(sysb,4:Nw+Nb),wbode);
-[magrsys4,phasesys4]=bode(modred(sysb,5:Nw+Nb),wbode);
+[magrsys2,phasesys2]=bode(modred(sysb,3:length(g)),wbode);
+[magrsys3,phasesys3]=bode(modred(sysb,4:length(g)),wbode);
+[magrsys4,phasesys4]=bode(modred(sysb,5:length(g)),wbode);
 
 
 %% Plot model reduction individual components.
@@ -94,7 +94,7 @@ for k=1:2  % Repeat for each output in the system (lift, moment).
      plot(wbode,squeeze(phasesys2(k,j,:)),'k-.','LineWidth',2)
      plot(wbode,squeeze(phasesys3(k,j,:)),'k:','LineWidth',2)
      plot(wbode,squeeze(phasesys4(k,j,:)),'k--','LineWidth',2)   
-     if k==1 && j<5, axis([0 2 -15 60]), end
+     if k==1, axis([0 2 -15 60]), end
      xlabel('k','FontSize',12,'FontWeight','bold')
   end
   % Add legends.

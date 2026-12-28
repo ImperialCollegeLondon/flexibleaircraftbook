@@ -4,8 +4,8 @@
 % Copyright, Rafael Palacios, June 2018
 %            r.palacios@imperial.ac.uk
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
- global invM0 Kss m IB rcgcross Mrx Mpx Mxx F 
+clear, close all
+ global M0 invM0 Kss m IB rcgcross Mrx Mpx Mxx F 
  global Nflexmodes Tmax omega Fmodal
  global invMrigid
  

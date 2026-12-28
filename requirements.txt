@@ -1,0 +1,6 @@
+# Python 3.12+ dependencies for the Jupyter notebooks
+numpy
+scipy
+matplotlib
+sympy
+jupyterlab

@@ -12,24 +12,15 @@
 %   Discrete-time state-space matrices.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: May 2023. 
+% Latest update: December 2026.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function [A,B,C,D]=vortex_getsys(Nb,Nw,xa)
 
 % Define the value of the dissipation factor. These numbers have been
-% obtained to enforce that the largest eigenvalue is 0.001, but it makes
+% obtained to enforce that the largest eigenvalue is -0.001, but it makes
 % no actual difference to most results. It can be set to zero for bode
 % plots.
 epsilon=2.5e-4;
-if Nw==Nb*30
-    if Nb==100
-        epsilon=0.2074e-4;
-    elseif Nb==20
-        epsilon=1.0193e-4;
-    elseif Nb==8
-        epsilon=2.5439e-4;
-    end
-end
 if Nb==100
     if Nw==Nb*5
         epsilon=0.2224e-4;
@@ -44,54 +35,61 @@ if Nb==100
     else
         epsilon=0.2e-4;
     end
-end
-
-%% Equations are written as: E x_a(n+1) = F x_a(n) + G w(n+1)
-E=sparse(Nb+Nw,Nb+Nw);
-F=sparse(Nb+Nw,Nb+Nw);
-G=sparse(Nb+Nw,Nb);
-
-% Non-penetration boundary conditions. 
-for j=1:Nb
-    for k=1:Nb+Nw
-       % E(j,k)=1/(2*pi*(x(k)-xi(j)));
-        E(j,k)=Nb/(2*pi*(k-j-1/2));
+elseif Nw==Nb*30
+    if Nb==20
+        epsilon=1.0193e-4;
+    elseif Nb==8
+        epsilon=2.5439e-4;
     end
 end
-G(1:Nb,1:Nb)=-eye(Nb);
 
-% Kutta condition.
-E(Nb+1,1:Nb+1)=1;
-F(Nb+1,1:Nb)  =1;
+%% Block elimination of descriptor form: E x_a(n+1) = F x_a(n) + G w(n+1)
+N = Nb + Nw;
+j_idx = (1:Nb)';
+k_idx = 1:N;
+K = Nb ./ (2*pi*(k_idx - j_idx - 0.5));
+Kb = K(:,1:Nb);
+Kw = K(:,Nb+1:N);
 
-% Wake convection.
-for j=2:Nw
-  E(Nb+j,Nb+j)  =1;
-  F(Nb+j,Nb+j-1)=1;
+% Eliminate wake equations (except first wake panel) to leave an Nb x Nb solve
+% for the bound vortices: (Kb - Kw(:,1)*ones(1,Nb)) * Gamma_b(n+1) = -KwP*x(n) - w(n+1).
+KwP = zeros(Nb, N);
+KwP(:,1:Nb) = repmat(Kw(:,1), 1, Nb);
+KwP(:,Nb+1:N-1) = Kw(:,2:Nw);
+KwP(:,N) = (1 - epsilon)*Kw(:,Nw);
+M_bound = Kb - repmat(Kw(:,1), 1, Nb);
+
+A = zeros(N, N);
+B = zeros(N, Nb);
+A(1:Nb,:) = -(M_bound \ KwP);
+B(1:Nb,:) = -(M_bound \ eye(Nb));
+
+% Wake rows: Kutta-Joukowski condition Eq. (7.3) and convection Eq. (7.4).
+A(Nb+1,1:Nb) = 1;
+idx = (Nb+2:N)';
+if ~isempty(idx)
+    A(sub2ind([N, N], idx, idx-1)) = 1;
 end
-F(Nb+j,Nb+j)=1-epsilon;  % Accummulate/dissipate vorticity in last panel.
+A(N,N) = 1 - epsilon;
+A(Nb+1,:) = A(Nb+1,:) - sum(A(1:Nb,:), 1);
+B(Nb+1,:) = -sum(B(1:Nb,:), 1);
 
-% State matrix.
-A=full(E\F);
+%% Output equations (preallocated & vectorized)
+C = zeros(2, N);
+Y = zeros(2, Nb);
 
-% Input matrix.
-B=full(E\G);
+% Lift coefficient: Eq. (7.6) with first-order forward Euler for Gamma'.
+n_rem = Nb - (1:Nb) + 1;
+C(1,1:Nb) = 2 - 2*n_rem;
+Y(1,1:Nb) = 2*n_rem;
 
-%% Output equations
-C=zeros(2,Nb+Nw);
-% Lift:
-for j=1:Nb
-  C(1,j)=2-2*(Nb-j+1);
-  Y(1,j)=2*(Nb-j+1);
-end
+% Moment coefficient: Eq. (7.7) with first-order forward Euler for Gamma'.
+xa_b = reshape(xa(1:Nb), 1, Nb);
+beta = fliplr(cumsum(fliplr(xa_b)));
+C(2,1:Nb) = -2*xa_b + 2*beta;
+Y(2,1:Nb) = -2*beta;
 
-% Moment:
-for j=1:Nb
-   beta=sum(xa(j:Nb));
-   C(2,j)=-2*xa(j)+2*beta;
-   Y(2,j)=-2*beta;
-end
-
-C=C+Y*A(1:Nb,:);
-D=Y*B(1:Nb,:);
+% Use state equation to eliminate Gamma_b^{n+1}.
+C = C + Y*A(1:Nb,:);
+D = Y*B(1:Nb,:);
 % eof

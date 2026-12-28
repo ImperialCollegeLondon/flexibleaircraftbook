@@ -1,10 +1,10 @@
-% Function expcorr
-% Compute the PSD of a mass/spring to an exponentially-correlated noise.
+% Expcorr: Compute the PSD of a mass/spring to an exponentially-correlated 
+% noise.
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: April 2022. 
-%%%%%%%%%%%%%%%%%%%
-clear all, close all
+% Latest update: December 2026. 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+clear, close all
 
 % Damping coefficient.
 damp=0.1;
@@ -18,10 +18,10 @@ lines={'k-','k--','k:'};
  
 % FRF response of the system
 omega=0:0.001:3;
-H=1./(1-omega.^2);
 sys=tf([1],[1 2*damp 1]);
 
 [Hamp,Hphase]=bode(sys,omega);
+Hamp_sq=reshape(Hamp,size(omega)).^2;
 
 figure
 subplot(2,1,1)
@@ -51,8 +51,7 @@ legend(leg);
 
 figure
 for k=1:length(theta)
-    PSDy=1./(1+(theta(k)^2)*omega.^2) ...
-        .*1./((1-omega.^2).^2+4*damp^2*omega.^2);
+    PSDy=(1./(1+(theta(k)^2)*omega.^2)).*Hamp_sq;
 
     plot(omega,PSDy,lines{k},'LineWidth',2), hold on
 end

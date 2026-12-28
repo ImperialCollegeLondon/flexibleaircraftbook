@@ -11,14 +11,14 @@
 %   https://doi.org/10.1017/9781108354868
 %
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
-% Latest update: August 2023. 
+% Latest update: December 2026.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
-clear all, close all
+clear, close all
 addpath('../03Airfoil/')
 
 %% Define problem parameters. All dimensions correspond to unit chord.
 Nb=20;                         % Number of segments along the aerofoil
-Nw=Nb*30;                      % Number of chordlengths in wake
+Nw=Nb*30;                      % Number of panels in wake
 dx=1/Nb;                       % Nondimensional panel length
 
 % Define non-dimensional coordinates from leading edge.
@@ -30,11 +30,11 @@ x_fh=3/4;                      % Flap hinge at 0.75c.
 
 wbode=0.001:0.001:2;           % Frequencies for the Bode plots.
 
-%% System equations in discrete time. Eq. (7.20)
-% Output is lift and moments about the 1/4 chord. 
-[A,B1,C,D1]=vortex_getsys(Nb,Nw,x-1/4);
+%% System equations in discrete time. Eq. (7.9)
+% Output is lift and moments about x_ea. 
+[A,B1,C,D1]=vortex_getsys(Nb,Nw,x-x_ea);
 
-% Write upwash for each degree of freedom.
+% Write upwash for each degree of freedom. Eq. (7.19)
 W(1:Nb,1)=1;
 W(1:Nb,2)=2*(xi'-x_ea);
 for j=1:Nb
@@ -57,22 +57,18 @@ sys=ss(A,B,C/2/pi,D/2/pi,2/Nb);
 % The discrete eigenvalues are very close to the unit circle, while the 
 % continuous eigenvales are very close to the imaginary axis. Yet the 
 % system is stable.
-[V,lambdafull]=eig(full(A));
-for j=1:size(A(:,1))         % Retain only non-zero eigenvalues.
-    if abs(lambdafull(j,j)) > 1e-6
-    lambda(j)=lambdafull(j,j);
-    end
-end
+lambdafull=eig(full(A));
+lambda=lambdafull(abs(lambdafull) > 1e-6);  % Retain only non-zero eigenvalues.
 
 % Zero-order hold transformation.
 lambdat=log(lambda)/(2/Nb);
 
-% Plot system eigenvaues in continuous time. 
+% Plot system eigenvalues in continuous time. 
 figure(10)
 plot(real(lambdat),imag(lambdat),'b.')
 xlabel('re(\lambda)')
 ylabel('im(\lambda)')
-title(['Max root' num2str(max(real(lambdat)))])
+title(['Max root ' num2str(max(real(lambdat)))])
 
 %% Obtain frequency response functions for all i/o in the problem.
 [magn,phasen]=bode(sys,wbode);
@@ -111,9 +107,9 @@ subplot(2,1,2)
  ylabel ('Phase (deg)','FontSize',12,'FontWeight','bold') 
 
 % Solution from vortex method.
-Z0=squeeze(magn(1,1,:).*exp(i*phasen(1,1,:)*pi/180));
-Z1=squeeze(magn(1,2,:).*exp(i*phasen(1,2,:)*pi/180));
-Z= Z0 +i*wbode'.*Z1;
+Z0=squeeze(magn(1,1,:).*exp(1i*phasen(1,1,:)*pi/180));
+Z1=squeeze(magn(1,2,:).*exp(1i*phasen(1,2,:)*pi/180));
+Z= Z0 +1i*wbode'.*Z1;
 
 subplot(2,1,1)
  plot(wbode,abs(Z),'k:','LineWidth',2)
@@ -145,9 +141,9 @@ subplot(2,1,2)
  ylabel ('Phase (deg)','FontSize',12,'FontWeight','bold') 
 
 % Solution from vortex method.
-Z0=squeeze(magn(2,1,:).*exp(i*phasen(2,1,:)*pi/180));
-Z1=squeeze(magn(2,2,:).*exp(i*phasen(2,2,:)*pi/180));
-Z= Z0 +i*wbode'.*Z1;
+Z0=squeeze(magn(2,1,:).*exp(1i*phasen(2,1,:)*pi/180));
+Z1=squeeze(magn(2,2,:).*exp(1i*phasen(2,2,:)*pi/180));
+Z= Z0 +1i*wbode'.*Z1;
 
 subplot(2,1,1)
  plot(wbode,8*abs(Z),'k:','LineWidth',2)
@@ -180,9 +176,9 @@ subplot(2,1,2)
  ylabel ('Phase (deg)','FontSize',12,'FontWeight','bold') 
 
 % Solution from vortex method.
-Z0=squeeze(magn(1,3,:).*exp(i*phasen(1,3,:)*pi/180));
-Z1=squeeze(magn(1,4,:).*exp(i*phasen(1,4,:)*pi/180));
-Z= Z0 +i*wbode'.*Z1;
+Z0=squeeze(magn(1,3,:).*exp(1i*phasen(1,3,:)*pi/180));
+Z1=squeeze(magn(1,4,:).*exp(1i*phasen(1,4,:)*pi/180));
+Z= Z0 +1i*wbode'.*Z1;
 
 subplot(2,1,1)
  plot(wbode,abs(Z),'k:','LineWidth',2)
@@ -215,9 +211,9 @@ subplot(2,1,2)
  ylabel ('Phase (deg)','FontSize',12,'FontWeight','bold') 
  
 % Solution from vortex method.
-Z0=squeeze(magn(2,3,:).*exp(i*phasen(2,3,:)*pi/180));
-Z1=squeeze(magn(2,4,:).*exp(i*phasen(2,4,:)*pi/180));
-Z= Z0 +i*wbode'.*Z1;
+Z0=squeeze(magn(2,3,:).*exp(1i*phasen(2,3,:)*pi/180));
+Z1=squeeze(magn(2,4,:).*exp(1i*phasen(2,4,:)*pi/180));
+Z= Z0 +1i*wbode'.*Z1;
 
 subplot(2,1,1)
  plot(wbode,8*abs(Z),'k:','LineWidth',2)

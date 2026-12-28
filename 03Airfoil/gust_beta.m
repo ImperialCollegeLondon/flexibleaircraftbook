@@ -4,12 +4,12 @@
 %
 % Dependencies:
 %    theodorsen_ajbj.m: aj & bj coefficients of RFA to Theodorsen.
-%    sears.m: Analytical expression for Sears's function.
+%    sears_rfa.m: RFA to Sears's function.
 %
-% Copyright, Rafael Palacios, May 2023
+% Copyright, Rafael Palacios, December 2026
 %            r.palacios@imperial.ac.uk
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all 
+clear, close all 
 
 % RFA of Theodorsen's Lift deficiency function.
 [a,b]=theodorsen_ajbj(2);
@@ -23,29 +23,31 @@ ssys5=sears_rfa(5);
 
 Hlist=[0.4:0.4:100];
 mulist=[.2:.2:100];
+
 dH=100;  % Discretization of the gust profile.
-numH=6;% Number of gusts lengths that the simulation runs for.
+numH=6;% Number of gusts lengths that each simulation runs for.
 
+beta=zeros(length(Hlist),length(mulist));
 
-for j=1:length(Hlist);  % Gradient in semichords.
+for j=1:length(Hlist)  % Gradient in semichords.
   H=Hlist(j);
-  for k=1:length(mulist);
-  mu=mulist(k);
-  
+
   % Create 1-cos gust velocity profile.
   t=0:H/dH:numH*H;
+  wg=zeros(size(t));
   wg(1:2*dH)=0.5*(1-cos(pi*t(1:2*dH)/H));
-  wg(2*dH+1:numH*dH+1)=0;
- 
-  % Obtain lift due to gust velocity.
+
+  % Obtain lift due to gust velocity (independent of mu).
   [CLg, tg]=lsim(ssys5,wg,t);  % Lift divided by 2\pi.
 
+  for k=1:length(mulist)
+  mu=mulist(k);
+
   % Equations of motion for the 1-dof aerofoil. 
-  A_1=[[4*mu+1 2*a_1 2*a_2];[0 1 0];[0 0 1]];
-  A_2=[-2 0 0; -1 -b_1 0; -1 0 -b_2];
-  A=inv(A_1)*A_2;
-  B0=[1; 0; 0];
-  B=inv(A_1)*B0;
+  A=[-1/(4*mu+1) 2*a_1*b_1/(4*mu+1)  2*a_2*b_2/(4*mu+1);
+      -1 -b_1 0;
+      -1 0 -b_2];
+  B=[2/(4*mu+1); 0; 0];
   
   % Output is the acceleration.
   C=A(1,:);
@@ -53,23 +55,25 @@ for j=1:length(Hlist);  % Gradient in semichords.
   sysgust=ss(A,B,C,D);
 
   % Solve problem.
-  [ydot, t]=lsim(sysgust,CLg,tg);
-  beta(j,k)=4*mu*max(ydot);
+  [ydot, ~]=lsim(sysgust,CLg,tg);
+  beta(j,k)=2*mu*max(ydot);
   end
 end
 
 figure
-plot(Hlist,beta(:,25:25:500),'k'), hold on
+plot(Hlist,beta(:,25:25:end),'k'), hold on
 xlabel('Nondimensional gust gradient, 2H/c','FontSize',14,'FontWeight','bold')
 ylabel('Gust alleviation factor, \beta','FontSize',14,'FontWeight','bold')
 axis([0 50 0 1])
 
 Href=0.01:0.01:100;
+Kg=zeros(1,length(mulist));
+iKg=zeros(1,length(mulist));
 for k=1:length(mulist)
- [Kg(k) iKg(k)]=max(spline(Hlist,beta(:,k),Href));
+ [Kg(k), iKg(k)]=max(spline(Hlist,beta(:,k),Href));
 end
 hold on
-plot(iKg*0.01,Kg,'b--','LineWidth',2)
+plot(Href(iKg),Kg,'b--','LineWidth',2)
 
 
 figure

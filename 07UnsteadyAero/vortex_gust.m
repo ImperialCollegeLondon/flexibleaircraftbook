@@ -13,13 +13,12 @@
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: May 2023. 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 addpath('../03Airfoil/')
 Nb=20;                         % Number of segments along the aerofoil
-Nw=Nb*30;                      % Number of chordlengths in the wake
+Nw=Nb*30;                      % Number of panels in the wake
 dx=1/Nb;                       % Nondimensional segment length.
 x=dx/4:dx:1+Nw/Nb-((3*dx)/4);  % Coordinates of vortices (aerofoil/wake).
-xi=3*dx/4:dx:1-dx/4;           % Coordinates of collocation points.
 
 wbode=0.001:0.001:2;           % Frequencies for the Bode plots.
 
@@ -64,8 +63,6 @@ figure
  subplot(2,1,2)
  plot(wbode,squeeze(pag(1,1,:)),'k:','LineWidth',2)
  
- legend('Analytical','N_b=20')
+ legend('Analytical',['N_b=' int2str(Nb)])
 
 % eof
- 
-%

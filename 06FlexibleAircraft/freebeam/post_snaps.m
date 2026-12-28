@@ -8,25 +8,27 @@ function out=post_snaps(r,v,w,dt,Nframe)
     vz=v(:,1).*sin(theta)+v(:,2).*cos(theta);
 
     % Compute instantaneous inertial coordinates of reference frame.
-    ux0(:)=cumtrapz(vx)*dt;
-    uz0(:)=cumtrapz(vz)*dt;
+    ux0=cumtrapz(vx)*dt;
+    uz0=cumtrapz(vz)*dt;
 
     Nt=length(vx);
     
     % Compute snapshots and displace them by DeltaX.
     DeltaX=r(end)/8;
     
+    ux=zeros(1,length(r));
+    uz=zeros(1,length(r));
     figure
     k=0;
     for i=1:Nframe:Nt
         k=k+1;
         ux(1)=ux0(i)+k*DeltaX;
         uz(1)=uz0(i);
-        for j=1:length(r)-1
-            ux(j+1)=ux(1)+r(j+1)*cos(theta(i))-w(i,j)*sin(theta(i));
-            uz(j+1)=uz(1)+r(j+1)*sin(theta(i))+w(i,j)*cos(theta(i));
-        end
-       plot(ux,uz,'k'), hold on
+        c_th=cos(theta(i));
+        s_th=sin(theta(i));
+        ux(2:end)=ux(1)+r(2:end)*c_th-w(i,:)*s_th;
+        uz(2:end)=uz(1)+r(2:end)*s_th+w(i,:)*c_th;
+        plot(ux,uz,'k'), hold on
     end
     %axis equal
     %axis tight
