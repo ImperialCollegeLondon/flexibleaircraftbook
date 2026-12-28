@@ -3,7 +3,7 @@
 %  deficiency function of order Na.
 %
 %  Inputs: Order of the approximation (Na).
-%  Outputs: State-space object for the SISO LTI approximing C(ik).
+%  Outputs: State-space object for the SISO LTI approximating C(ik).
 %
 % Dependencies:
 %    theodorsen.m: Analytical expression for Theodorsen's lift deficiency
@@ -16,7 +16,7 @@
 function sysC=theodorsen_rfa(Na)
 
     % We obtain the RFA via sampling of the FRF. Define reduced frequencies
-    % at which the function will bé sampled.
+    % at which the function will be sampled.
     % Note: C(ik) is a rather smooth function and results are pretty 
     % robust to this choice.
     deltak=0.01;
@@ -25,7 +25,7 @@ function sysC=theodorsen_rfa(Na)
 
     % Add extra weight to the samples for k<1
     Wk=ones(size(k));
-    Wk(1:1/deltak)=100;
+    Wk(k < 1)=100;
 
     % Define the data-driven FRF, removing the feedthrough contribution of
     % C(ik) to speed up convergence in the fitting process, and obtain

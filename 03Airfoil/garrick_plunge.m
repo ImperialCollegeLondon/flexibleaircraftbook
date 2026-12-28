@@ -1,8 +1,8 @@
-% Function garrick_plunge
+% garrick_plunge.m
 %
 % Computes induced drag due to harmonic plunging motions.
 %
-% % Dependencies:
+% Dependencies:
 %    theodorsen.m: Analytical expression for Theodorsen's lift deficiency
 %                  function.
 %
@@ -10,19 +10,19 @@
 % Latest update: December 2026.
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
-close all, clear all
+close all, clear
 
 linestyles={'b:','b--','b-.','b-'};
 k=[0.25:0.25:1];
-for i=1:length(k)
-    ks=0:0.01:2*pi;
-    h=cos(ks);
-    C=theodorsen(k(i));
-    Cd=-2*pi*k(i)^2*(imag(C)*cos(ks)+real(C)*sin(ks)).^2;
+ks=0:0.01:2*pi;
+h=cos(ks);
+for j=1:length(k)
+    C=theodorsen(k(j));
+    Cd=-2*pi*k(j)^2*(imag(C)*cos(ks)+real(C)*sin(ks)).^2;
     
-    plot(h,Cd,linestyles{i},'LineWidth',1), hold on
-    grid on
+    plot(h,Cd,linestyles{j},'LineWidth',1), hold on
 end
-ylabel('c_{di}/(2\pi)')
+grid on
+ylabel('c_{di}')
 xlabel('h_0/(c/2)')
-legend('k=0.25','k=0.5','k=0.75','k=1')
+legend(arrayfun(@(kv) ['k=' num2str(kv)], k, 'UniformOutput', false))

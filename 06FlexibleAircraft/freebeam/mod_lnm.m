@@ -1,16 +1,19 @@
 % Compute linear normal modes from solution in quasi-coordinates. 
 [V1,D1]=eig(full(K0),full(M0));
-omega=sqrt(diag(D1));
+[d1,idx]=sort(real(diag(D1)));
+V1=V1(:,idx);
+omega=sqrt(max(d1,0));
 
 %Mass normalization (pick structural modes with positive tip deflection)
 for j=1:2*N+3
     if j>3
         factor=sign(V1(end-1,j));
+        if factor==0, factor=1; end
     else
         factor=1;
     end
-    norm=transpose(V1(:,j))*full(M0)*V1(:,j)*factor;
-    V1(:,j)=V1(:,j)/norm;
+    mnorm=transpose(V1(:,j))*full(M0)*V1(:,j);
+    V1(:,j)=factor*V1(:,j)/sqrt(mnorm);
 end
 
 
@@ -39,10 +42,11 @@ ylabel('\Phi_{SS,4}')
 
 % Show integral relations between PhiSS and PhiRS.
 disp(['Check relation between PhiSS and PhiRS = ' ...
-num2str(max(abs(invMrigid*[Mrx;Mpx]*PhiSS+PhiRS),[],'all'))])
+num2str(max(abs(M0(1:3,1:3)\([Mrx;Mpx]*PhiSS)+PhiRS),[],'all'))])
 
 
 % Transform mode shapes into absolute displacements.
+V1B=zeros(2*(N+1),2*N+3);
 for j=2:2*N+3
   V1B(1:2:2*(N+1),j)=[0; V1(4:2:end,j)] + V1(2,j)*ones(N+1,1) + ...
                     -(V1(3,j)*[0:L/N:L]');
@@ -72,8 +76,8 @@ if 0
     [V2,D2]=eig(full(Kfull),full(Mxx_full));
     % Mass normalization
      for j=1:2*(N+1)
-         norm=transpose(V2(:,j))*full(Mxx_full)*V2(:,j);
-         V2(:,j)=-V2(:,j)/norm;
+         mnorm=transpose(V2(:,j))*full(Mxx_full)*V2(:,j);
+         V2(:,j)=-V2(:,j)/sqrt(mnorm);
      end
 
     figure

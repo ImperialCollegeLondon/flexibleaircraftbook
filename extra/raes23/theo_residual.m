@@ -12,7 +12,7 @@
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: Sept 2023. Needs Matlab2023b
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 addpath('../../03Airfoil')
 
 % Compute GAFs for 2-DoF airfoil with a flap.
@@ -38,7 +38,7 @@ CLd0qs= 2*pi - 2*theta_fh + 2*sin(theta_fh);
 CLd1qs= (1/2-nu_fh)*(2*pi-2*theta_fh) ...
       + (2-nu_fh)*sin(theta_fh);
 CMd0qs=-(1/2)*(1+nu_fh)*sin(theta_fh);
-CMd1qs=-(1/4)*(pi-nu_fh + (2/3)*(1/2-nu_fh)*(2+nu_fh)*sin(theta_fh));
+CMd1qs=-(1/4)*(pi-theta_fh + (2/3)*(1/2-nu_fh)*(2+nu_fh)*sin(theta_fh));
 CLd1nc=pi-theta_fh-nu_fh*sin(theta_fh);
 CLd2nc=-nu_fh*(pi-theta_fh) + (1/3)*(2+nu_fh^2)*sin(theta_fh);
 CMd1nc=-(1/4)*(pi-theta_fh+(2/3-nu_fh-(2/3)*nu_fh^2)*sin(theta_fh));
@@ -53,8 +53,8 @@ A_1 = [[CLa0qs CLa1qs+CLa1nc CLd1qs+CLd1nc];
        [0      CMa1qs+CMa1nc CMd1qs+CMd1nc]];
 A_2 = [[CLa1nc CLa2nc CLd2nc];
        [CMa1nc CMa2nc CMd2nc]];
-A_3 = [[0 CLa1qs CLd1qs];
-       [0      0      0]];
+A_3 = [[0      CLa0qs CLd0qs];
+        [0     0      0]];
 A_4 = [[CLa0qs CLa1qs CLd1qs];
        [0      0      0]];
 
@@ -116,11 +116,13 @@ k_n1=klarge+2*ksmall;
 k_n0=klarge+3*ksmall;
 
 k=[ksmall 0.05:0.05:kres k_n2 k_n1 k_n0];
+Ck=theodorsen(k);
+A=zeros(length(k),2,3);
 for j=1:length(k)
     ik=1i*k(j);
     A(j,:,:)=A_0+ik*A_1-1/2*ik*A_4+ik^2*A_2 ...
-            +(theodorsen(k(j))-1)*A_3 ...
-            +(theodorsen(k(j))-1/2)*ik*A_4;
+            +(Ck(j)-1)*A_3 ...
+            +(Ck(j)-1/2)*ik*A_4;
 end
 
 % Compute polynomial preconditioning matrices.
@@ -139,20 +141,22 @@ A_1bari= real((A_n0-A_n2)/(2*1i*ksmall)) ...
 numk=length(k)-2;
 if mod(numk,2) == 1
   error('need even number of modes')
-  sdf
 end
+H=zeros(numk,2,3);
+Hi=zeros(numk,3,3);
 for j=1:numk
     ik=1i*k(j);
-    H(j,:,:)=(theodorsen(k(j))-1)*A_3 ...
-            +(theodorsen(k(j))-1/2)*ik*A_4;
+    H(j,:,:)=(Ck(j)-1)*A_3 ...
+            +(Ck(j)-1/2)*ik*A_4;
     Hi_temp=reshape(A(j,:,:),2,3)-A_0i-ik*A_1bari-(ik^2)*A_2i;
     Hi(j,1:2,1:3)=Hi_temp(1:2,1:3);
-    Hi(j,3,1:3)=Hi_temp(2,1:3); % Added to have a rectangular matrix.
+    Hi(j,3,1:3)=Hi_temp(2,1:3); % Added to have a square matrix.
 end
 
 % The very last matrix is the feedthrough gain. Remove
+Hi_inf=zeros(3,3);
 Hi_inf(1:2,1:3)=Hi_temp(1:2,1:3);
-Hi_inf(3,1:3)=Hi_temp(2,1:3); % Added to have a rectangular matrix.
+Hi_inf(3,1:3)=Hi_temp(2,1:3); % Added to have a square matrix.
 %Hi_inf=(1/8)*A_4-(1/2)*A_3;
 for j=1:numk
     Hi(j,:,:)=reshape(Hi(j,:,:),3,3)-Hi_inf;
@@ -188,22 +192,29 @@ end
 nrows=3;
 ncols=nrows; % Need a bit of work to take separate numbers. For this example
              % we just repeat one row.
-Vl=[]; Wr=[];
+Ml=zeros(1,numk);
+Mr=zeros(1,numk);
+Vl=zeros(numk*nrows,ncols);
+Wr=zeros(nrows,numk*ncols);
 for ii=1:numk
     if mod(ii,2)==1 % odd numbers
       Ml(ii)  = 1i*k(ii);
       Ml(ii+1)=-1i*k(ii);
-      Vl(end+1:end+nrows,:)= (reshape(Hi(ii,:,:),nrows,ncols));
-      Vl(end+1:end+nrows,:)= (reshape(conj(Hi(ii,:,:)),nrows,ncols));
+      Hblk=reshape(Hi(ii,:,:),nrows,ncols);
+      Vl((ii-1)*nrows+1:ii*nrows,:)=Hblk;
+      Vl(ii*nrows+1:(ii+1)*nrows,:)=conj(Hblk);
     else
       Mr(ii-1)= 1i*k(ii);
       Mr(ii)  =-1i*k(ii);
-      Wr(:,end+1:end+ncols)= (reshape(Hi(ii,:,:),nrows,ncols));
-      Wr(:,end+1:end+ncols)= (reshape(conj(Hi(ii,:,:)),nrows,ncols));
+      Hblk=reshape(Hi(ii,:,:),nrows,ncols);
+      Wr(:,(ii-2)*ncols+1:(ii-1)*ncols)=Hblk;
+      Wr(:,(ii-1)*ncols+1:ii*ncols)=conj(Hblk);
     end
 end
 
 % Construct Loewner matrix
+Loew=zeros(numk*nrows,numk*ncols);
+Loes=zeros(numk*nrows,numk*ncols);
  for ii=1:numk
      i1=nrows*(ii-1);
      for jj=1:numk
@@ -216,8 +227,9 @@ end
      end
  end
 
-% Tranform into a real system.
+% Transform into a real system.
 s2=1/sqrt(2);
+Jl=zeros(numk*nrows,numk*nrows);
 for ii=1:numk/2
     i1=(2*nrows)*(ii-1);
     Jl(i1+1:i1+nrows,i1+1:i1+nrows)=s2*eye(nrows);

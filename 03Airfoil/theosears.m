@@ -14,24 +14,23 @@
 % Written by: Rafael Palacios (r.palacios@imperial.ac.uk)
 % Latest update: April 2023. 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
-close all, clear all
-
-% Redefine Theodorsen's function
-theod=@(xx) theodorsen(xx);
+close all, clear
 
 % Bode plots for Theodorsen's and Sears's functions.
 k=0:0.0005:3;
+Ck=theodorsen(k);
+Sk=sears(k);
 figure
 subplot(2,1,1)
- plot(k,abs(theod(k)),'b-', 'LineWidth',2), hold on
- plot(k,abs(sears(k)),'k--','LineWidth',2)
+ plot(k,abs(Ck),'b-', 'LineWidth',2), hold on
+ plot(k,abs(Sk),'k--','LineWidth',2)
  ylabel('Magnitude (abs)','FontSize',12,'FontWeight','bold')
  axis([0 3 0 1])
  grid on
  
 subplot(2,1,2)
- plot(k,angle(theod(k))*180/pi,'b-', 'LineWidth',2), hold on
- plot(k,angle(sears(k))*180/pi,'k--','LineWidth',2)
+ plot(k,angle(Ck)*180/pi,'b-', 'LineWidth',2), hold on
+ plot(k,angle(Sk)*180/pi,'k--','LineWidth',2)
  xlabel('Reduced frequency, k','FontSize',12,'FontWeight','bold')
  ylabel('Phase (deg)','FontSize',12,'FontWeight','bold')
  axis([0 3 -45 0])
@@ -52,13 +51,14 @@ jones=1-tf([0.165 0], [1 0.0455])-tf([0.335 0], [1 0.3]);
 
 % Bode plots.
 k=0:0.005:2;
+Ck=theodorsen(k);
 figure
 subplot(2,1,1)
- plot(k,abs(theod(k)),'b-', 'LineWidth',1), hold on
+ plot(k,abs(Ck),'b-', 'LineWidth',1), hold on
  ylabel('Magnitude (abs)','FontSize',12,'FontWeight','bold')
- axis([0 2 0 1])
+ axis([0 2 0 1]), grid on
 subplot(2,1,2)
- plot(k,angle(theod(k))*180/pi,'b-', 'LineWidth',1), hold on
+ plot(k,angle(Ck)*180/pi,'b-', 'LineWidth',1), hold on
  xlabel('Reduced frequency, k','FontSize',12,'FontWeight','bold')
  ylabel('Phase (deg)','FontSize',12,'FontWeight','bold')
  axis([0 2 -20 0])
@@ -92,13 +92,14 @@ jones=1-tf([0.5 0], [1 0.13])-tf([0.5 0], [1 1]);
 
 % Bode plots.
 k=0:0.005:2;
+Sk=sears(k);
 figure
 subplot(2,1,1)
- plot(k,abs(sears(k)),'b-', 'LineWidth',1), hold on
+ plot(k,abs(Sk),'b-', 'LineWidth',1), hold on
  ylabel('Magnitude (abs)','FontSize',12,'FontWeight','bold')
  axis([0 2 0 1]), grid on
 subplot(2,1,2)
- plot(k,angle(sears(k))*180/pi,'b-', 'LineWidth',1), hold on
+ plot(k,angle(Sk)*180/pi,'b-', 'LineWidth',1), hold on
  xlabel('Reduced frequency, k','FontSize',12,'FontWeight','bold')
  ylabel('Phase (deg)','FontSize',12,'FontWeight','bold')
  axis([0 2 -45 0]), grid on

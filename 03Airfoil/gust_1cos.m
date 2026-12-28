@@ -5,12 +5,15 @@
 %
 % Dependencies:
 %    theodorsen_ajbj.m: aj & bj coefficients of RFA to Theodorsen.
-%    sears.m: Analytical expression for Sears's function.
+%    sears_rfa.m: RFA to Sears's function.
 %
-% Copyright, Rafael Palacios, May 2023
+% Copyright, Rafael Palacios, December 2026
 %            r.palacios@imperial.ac.uk
+%
+% Note (Dec'26): EoM have been updated to be the same as in 
+%                gust_step.m. This changes dv/ds.             
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all 
+clear, close all 
 
 % RFA of Theodorsen's Lift deficiency function.
 [a,b]=theodorsen_ajbj(2);
@@ -26,44 +29,46 @@ mu=5;     % mass parameter.
 dH=100;   % Discretization of the gust profile.
 NumH=10;  % Number of gusts lengths that the simulation runs for.
 
-for H=5:5:50;  % Gradient in semichords.
+% Equations of motion for the 1-dof aerofoil.
+A=[-1/(4*mu+1) 2*a_1*b_1/(4*mu+1)  2*a_2*b_2/(4*mu+1);
+    -1 -b_1 0;
+    -1 0 -b_2];
+B=[2/(4*mu+1); 0; 0];
+
+% Output is the non-dimensional acceleration.
+C=A(1,:);
+D=B(1,1);
+sysgust=ss(A,B,C,D);
+
+for H=5:5:50  % Gradient in semichords.
     
   % Create 1-cos gust velocity profile.
   t=0:H/dH:NumH*H;
+  wg=zeros(size(t));
   wg(1:2*dH)=0.5*(1-cos(pi*t(1:2*dH)/H));
-  wg(2*dH+1:NumH*dH+1)=0;
 
   subplot(3,1,1)
    plot(t,wg,'k','LineWidth',2), hold on
-   ylabel('w_g/V_\infty','FontSize',14,'FontWeight','bold')
-   axis([0 120 0 1]) 
   
   % Obtain lift due to gust velocity.
   [CLg, tg]=lsim(ssys5,wg,t);  % Lift divided by 2\pi.
 
   subplot(3,1,2)
    plot(tg,CLg,'k','LineWidth',2), hold on
-   ylabel('C_L^g/(2\pi)','FontSize',14,'FontWeight','bold')
-   axis([0 120 0 1])
-
-  % Equations of motion for the 1-dof aerofoil. 
-  A_1=[[4*mu+1 2*a_1 2*a_2];[0 1 0];[0 0 1]];
-  A_2=[-2 0 0; -1 -b_1 0; -1 0 -b_2];
-  A=inv(A_1)*A_2;
-  B0=[1; 0; 0];
-  B=inv(A_1)*B0;
-  
-  % Output is the acceleration.
-  C=A(1,:);
-  D=B(1,1);
-  sysgust=ss(A,B,C,D);
 
   [y, t]=lsim(sysgust,CLg,tg);
   subplot(3,1,3)
-    plot(t,y,'k','LineWidth',2)
-    hold on
-    axis([0 120 -0.02 0.04])
-    xlabel('Reduced time, s','FontSize',14,'FontWeight','bold')
-    ylabel('d\nu/ds','FontSize',14,'FontWeight','bold')
+    plot(t,y,'k','LineWidth',2), hold on
 end
+
+subplot(3,1,1)
+  ylabel('w_g/V_\infty','FontSize',14,'FontWeight','bold')
+  axis([0 120 0 1])
+subplot(3,1,2)
+  ylabel('C_L^g/(2\pi)','FontSize',14,'FontWeight','bold')
+  axis([0 120 0 1])
+subplot(3,1,3)
+  axis([0 120 -0.06 0.06])
+  xlabel('Reduced time, s','FontSize',14,'FontWeight','bold')
+  ylabel('d\nu/ds','FontSize',14,'FontWeight','bold')
 

@@ -7,7 +7,7 @@
 %[text] ![fig3-1.png](text:image:49fa)
 %[text:tableOfContents]{"heading":"Table of Contents"}
 %[text] %[text:anchor:H_8F2F8B2A] ## Parameters
-clear all
+clear
 
 % Problem constants
 rho=1; c=1; omega_a=1;     % Non-dim results are independent of this choice.
@@ -67,15 +67,16 @@ xalpha1=0.1;          % Nondimensional position of cg (in semichords after the e
     kappa_g=2*[[-1 0];[(x_ea-x_ac)/(c/2) 2]];
 
 %[text] Compute Generalized Aerodynamic Forces (GAFs) for a range of frequencies.
-    jGAF=0; GAFk=[0:0.05:5];  
-    for kr=GAFk
-        jGAF=jGAF+1;
-        GAF(jGAF,:,:)=kappa_g*(theodorsen(kr) * (A_0+i*kr*A_4)+ ...
-                               i*kr*(A_1-A_4) - kr^2*A_2);
+    GAFk=0:0.05:5;
+    GAF=zeros(length(GAFk),2,2);
+    for jGAF=1:length(GAFk)
+        kr=GAFk(jGAF);
+        GAF(jGAF,:,:)=kappa_g*(theodorsen(kr) * (A_0+1i*kr*A_4)+ ...
+                               1i*kr*(A_1-A_4) - kr^2*A_2);
     end
 %[text] %[text:anchor:H_1F22A004] Plot GAFs
 figure
-N=40;  % Plot only up to k=2.
+N=41;  % Plot up to k=2.
 subplot(2,2,1)
     plot(GAFk(1:N),real(GAF(1:N,1,1)),'b-','LineWidth',2), hold on
     plot(GAFk(1:N),imag(GAF(1:N,1,1)),'b--','LineWidth',2), ylabel ('A_{11}')
@@ -95,19 +96,25 @@ subplot(2,2,4)
 %[text] In the p-k algorithm, we replace the flutter equation by the solution of
 %[text] ![](text:image:2e80)
 %[text] with $p=\\gamma k+\\mathrm{i}\\;k${"editStyle":"visual"}, such that flutter is the smaller airspeed for which $\\gamma =0${"editStyle":"visual"}.
-Vinf=0.1;  Vmax=1.77; Vdelta=0.01;  % Range of velocities to explore.
-kappa=sqrt(eig(K,M))*c/(2*Vinf);    % Initial guess of the (nondim) eigs.
+Vmin=0.1;  Vmax=1.77; Vdelta=0.01;  % Range of velocities to explore.
 Ndof= 2;                            % Number of DoFs.
 Tol=1e-3;                           % Convergence tolerance.
+max_iter=100;                       % Maximum fixed-point iterations.
+data.V=Vmin:Vdelta:Vmax;
+data.lambda=zeros(length(data.V),Ndof);
+GAFint=zeros(Ndof);
+p_conv=zeros(Ndof,1);
+kappa=sqrt(eig(K,M))*c/(2*Vmin);    % Initial guess of the (nondim) eigs.
 
 % Loop through the airspeeds up the divergence speed.
-kv=0;
-while (Vinf<=Vmax)
-   kv=kv+1;  
+for kv=1:length(data.V)
+   Vinf=data.V(kv);
    % Loop through the dofs.
    for ke=1:Ndof
        NotConverged=1;
-       while NotConverged
+       iter=0;
+       while NotConverged && iter < max_iter
+           iter=iter+1;
 
            % Interpolate GAF at the current reduced frequency.
            for i1=1:Ndof
@@ -118,10 +125,11 @@ while (Vinf<=Vmax)
            end
 
            % Compute the sqrt of the eigenvalues, enforce positive imag
-           % part and sort them by their imaginary part.
+           % part (preserving purely real divergence roots), and sort by imag part.
            p=sqrt(eig(GAFint*(rho*c^2)/8 - K*(c/(2*Vinf))^2,M));
-           p=p.*sign(imag(p));
-           [psort,isort]=sort(imag(p));
+           flip=(imag(p) < -1e-12) | (abs(imag(p)) <= 1e-12 & real(p) < 0);
+           p(flip)=-p(flip);
+           [~,isort]=sort(imag(p));
            p=p(isort);
 
            % Fixed-point on the current eigenvalue.
@@ -131,14 +139,12 @@ while (Vinf<=Vmax)
            kappa(ke)=imag(p(ke));
        end
 
-       % After convergence, compute the rate of decay.
-       gamma(ke,1)= real(p(ke))/imag(p(ke));
+       % Store converged root for this mode.
+       p_conv(ke)=p(ke);
    end
 
    % Store dimensional eigenvalues.
-   data.V(kv)=Vinf;
-   data.lambda(kv,1:Ndof)=((gamma+i).*kappa)*(2*Vinf/c);
-   Vinf=Vinf+Vdelta;
+   data.lambda(kv,1:Ndof)=p_conv.'*(2*Vinf/c);
 end
 %[text] Plot eigenvalues.
 figure
@@ -171,63 +177,29 @@ end
 omega_ratio=0.01:0.01:2;    % Ratio of plunge/pitch typical frequencies.
 xalpha=[0 0.05 0.1 0.2];    % Nondimensional position of cg (semichords from x_ea).
 %[text] Big loop through the matrix generation and p-k solution for each parameter combination. Store flutter speed.
-for komega=1:length(omega_ratio)
+Vflutter=1.78*ones(length(xalpha),length(omega_ratio));
 for kxalpha=1:length(xalpha)
-
-    % Derived parameters:
     x_cg = x_ea+xalpha(kxalpha)*c/2;
-    m    = mu*pi*rho*c^2;
-    I_a  = m*r_a^2;
-    k_a  = I_a*omega_a^2;
+    M=[[m m*(x_cg-x_ea)/(c/2)];[m*(x_cg-x_ea)/(c/2) I_a/(c^2/4)]];
+
+for komega=1:length(omega_ratio)
     omega_h=omega_ratio(komega)*omega_a;
     k_h  = m * omega_h^2;
-    nu_ea=(x_ea-c/2)/(c/2);
-
-    % Aerodynamics influence coefficient matrices:
-    CLa0qs=2*pi;
-    CLa1qs=2*pi*(1/2-nu_ea);
-    CMa1qs=-pi/4;
-    CLa1nc=pi;
-    CLa2nc=-pi*nu_ea;
-    CMa1nc=-pi/4;
-    CMa2nc=-pi/4*(1/4-nu_ea);
-
-    % Obtain GAFs.
-    A_0 = [[0 CLa0qs];            [0 0]];
-    A_1 = [[CLa0qs CLa1qs+CLa1nc];[0 CMa1qs+CMa1nc]];
-    A_2 = [[CLa1nc CLa2nc];       [CMa1nc CMa2nc]];
-    A_4 = [[CLa0qs CLa1qs];       [0 0]];
-   
-    kappa_g=2*[[-1 0];[(x_ea-x_ac)/(c/2) 2]];
-
-    jGAF=0;
-    for kr=GAFk
-        jGAF=jGAF+1;
-        GAF(jGAF,:,:)=kappa_g*(theodorsen(kr) * (A_0+i*kr*A_4)+ ...
-                               i*kr*(A_1-A_4) - kr^2*A_2);
-    end
-
-    % mass matrix, and stiffness matrix:
-    M=[[m m*(x_cg-x_ea)/(c/2)];[m*(x_cg-x_ea)/(c/2) I_a/(c^2/4)]];
     K=[[k_h 0];[0 k_a/(c^2/4)]];
 
+% Start p-k solver (reusing GAF and invariant parameters from above)
+    kappa=sqrt(eig(K,M))*c/(2*Vmin);    % Initial guess of the (nondim) eigs.
 
-% Start p-k solver
-
-    Vinf=0.1;  Vmax=1.77; Vdelta=0.01;  % Range of velocities to explore.
-    kappa=sqrt(eig(K,M))*c/(2*Vinf);    % Initial guess of the (nondim) eigs.
-    Ndof= 2;                            % Number of DoFs.
-    Tol=1e-3;                           % Convergence tolerance.
-
-    % Loop through the airspeeds up the divergence speed.
-    kv=0; Vflutter(kxalpha,komega)=1.78;
-    while (Vinf<=Vmax) && (Vflutter(kxalpha,komega)==1.78)
-       kv=kv+1;  
+    % Loop through the airspeeds up to the divergence speed.
+    for Vinf=Vmin:Vdelta:Vmax
+       unstable=false;
 
        % Loop through the dofs.
        for ke=1:Ndof
            NotConverged=1;
-           while NotConverged
+           iter=0;
+           while NotConverged && iter < max_iter
+               iter=iter+1;
 
                % Interpolate GAF at the current reduced frequency.
                for i1=1:Ndof
@@ -237,29 +209,31 @@ for kxalpha=1:length(xalpha)
                  end
                end
 
-               % Compute the sqrt of the eigenvalues and enforce real imag
-               % part and sort them by their imaginary part.
+               % Compute the sqrt of the eigenvalues, enforce positive imag
+               % part (preserving purely real divergence roots), and sort by imag part.
                p=sqrt(eig(GAFint*(rho*c^2)/8 - K*(c/(2*Vinf))^2,M));
-               p=p.*sign(imag(p));
-               [psort,isort]=sort(imag(p));
+               flip=(imag(p) < -1e-12) | (abs(imag(p)) <= 1e-12 & real(p) < 0);
+               p(flip)=-p(flip);
+               [~,isort]=sort(imag(p));
                p=p(isort);
 
-               % Fix-point on the current eigenvalue.
+               % Fixed-point on the current eigenvalue.
                if (abs(imag(p(ke))-kappa(ke)) < Tol)
                    NotConverged=0;
                end
                kappa(ke)=imag(p(ke));
            end
 
-           % After convergence, compute the rate of decay and check for
-           % stability.
-           gamma(ke,1)= real(p(ke))/imag(p(ke));
-           if gamma(ke)>0
+           % Check for flutter or static divergence.
+           if real(p(ke)) > 0
                Vflutter(kxalpha,komega)=Vinf;
+               unstable=true;
+               break
            end
        end
-
-       Vinf=Vinf+Vdelta;
+       if unstable
+           break
+       end
     end
 end
 end
@@ -274,7 +248,7 @@ figure
   xlabel('\omega_h/\omega_\alpha','FontSize',16,'FontWeight','bold')
   ylabel('V_{flutter}/(c\omega_\alpha)','FontSize',16,'FontWeight','bold')
   axis([0 max(omega_ratio) 0 Vmax])
-  legend('x_{cg}=0.35c','x_{cg}=0.375c','x_{cg}=0.40c','x_{cg}=0.45c','Location','southwest')
+  legend(arrayfun(@(xa) ['x_{cg}=' num2str(x_ea/c+xa/2) 'c'], xalpha, 'UniformOutput', false),'Location','southwest')
 
 %[appendix]{"version":"1.0"}
 %---

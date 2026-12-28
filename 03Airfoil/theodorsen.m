@@ -10,14 +10,15 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 function C=theodorsen(k)
-  C=zeros(size(k));
-  for n=1:length(k)
-     if k(n)==0
-         C(n)=1;
-     elseif k(n) > 0
-         C(n)=besselk(1,1i*k(n))./(besselk(0,1i*k(n))+besselk(1,1i*k(n)));
-     else
-         error('Input must be non-negative.')
-     end
+  if any(k(:) < 0)
+      error('Input must be non-negative.')
+  end
+  C = ones(size(k));
+  C(isnan(k)) = NaN;
+  m = k > 0;
+  if any(m(:))
+      k0 = besselk(0, 1i*k(m));
+      k1 = besselk(1, 1i*k(m));
+      C(m) = k1 ./ (k0 + k1);
   end
 end

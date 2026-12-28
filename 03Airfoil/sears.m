@@ -10,15 +10,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 function S0=sears(k)
-  S0=zeros(size(k));
-  for n=1:length(k)
-     if k(n)==0
-         S0(n)=1;
-     elseif k(n) > 0
-         S0(n)= exp(-1i*k(n)) ...
-              ./(1i*k(n).*(besselk(0,1i*k(n))+besselk(1,1i*k(n))) );
-     else
-         error('Input must be non-negative.')
-     end
+  if any(k(:) < 0)
+      error('Input must be non-negative.')
+  end
+  S0 = ones(size(k));
+  S0(isnan(k)) = NaN;
+  m = k > 0;
+  if any(m(:))
+      km = k(m);
+      S0(m) = exp(-1i*km) ./ (1i*km .* (besselk(0, 1i*km) + besselk(1, 1i*km)));
   end
 end

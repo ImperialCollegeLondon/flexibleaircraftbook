@@ -3,7 +3,7 @@
 %[text] ![fig1-12.png](text:image:554f)
 %[text] <u>Written by:</u> Rafael Palacios (r.palacios@imperial.ac.uk)
 %[text] <u>Latest update:</u> December 2026
-clear all
+close all, clear
 
 % Define coefficients
 mu_a_overV=2;  % (\mu_a)/(V)
@@ -14,7 +14,7 @@ omega_h=4;
 A=[[0 1]; [-omega_h^2 -mu_a_overV]];
 B=[0; -mu_b];
 C=[1 0];    % Output is vertical position (plunge).
-D=[];
+D=0;
 
 % Build state-space system
 sys=ss(A,B,C,D);
@@ -27,13 +27,15 @@ bode(sys);
 figure(2)
 impulse(sys, 4*2*pi/omega_h);
 %[text] Plot eigenvalues of the system for varying velocity 
-figure(3)
-for mu_a_overV=0:0.5:7.5;
-    A=[[0 1]; [-omega_h^2 -mu_a_overV]];
-    sys=ss(A,B,C,D);
-    plot(real(eig(sys)),imag(eig(sys)),'bo'), hold on, grid on
+mu_vals=0:0.5:7.5;
+ev=zeros(2,length(mu_vals));
+for idx=1:length(mu_vals)
+    A_v=[0 1; -omega_h^2 -mu_vals(idx)];
+    ev(:,idx)=eig(A_v);
 end
-xlabel('Re(\lambda)'),ylabel('Im(\lambda)')
+figure(3)
+plot(real(ev(:)),imag(ev(:)),'bo'), grid on
+xlabel('Re(\lambda)'), ylabel('Im(\lambda)')
 
 %[appendix]{"version":"1.0"}
 %---
