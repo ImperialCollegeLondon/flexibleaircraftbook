@@ -164,7 +164,9 @@ function dxdt = frigid(t,x)
 end
 
 
-% Nonlinear solution (constant-M0 Boltzmann-Hamel equations).
+% Nonlinear solution (constant-M0 Boltzmann-Hamel equations). The coupling
+% -oB*v0*Mrx acts on the elastic equations, so that a beam in force-free
+% rigid-body flight stays undeformed.
 function dxdt = fnln(t,x)
   global M0 Kss m rcgcross Mrx F Tmax
     Nxi=(length(x)-3)/2;
@@ -176,7 +178,8 @@ function dxdt = fnln(t,x)
     cv = zeros(Nxi+3,1);
     cv(1) = oB*(m*v1 - m*rcgcross(2)*oB + mrx_ve);
     cv(2) = -oB*(m*v0);
-    cv(3) = v0*(m*rcgcross(2)*oB - mrx_ve);
+    cv(3) = v0*m*rcgcross(2)*oB;
+    cv(4:end) = -oB*v0*Mrx(2,:)';
 
     rhs = F;
     if t<Tmax

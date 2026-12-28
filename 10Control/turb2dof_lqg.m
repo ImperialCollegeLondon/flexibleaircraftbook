@@ -175,6 +175,11 @@ Ntimes=4000;               % Number of time steps.
 deltaw=randn(Ntimes+1,1);  % White noise.
 dt=0.05; t=0:dt:Ntimes*dt; % Non-dimensional times for simulation.
 
+% Scale to obtain w_g/Vinf with intensity sigma_w/Vinf after the filter,
+% independently of the time step. Unit-variance samples at a step dt have a
+% one-sided PSD of dt/pi.
+deltaw=(sigma_w/Vinf)*sqrt(pi/dt)*deltaw;
+
 
 %% Loop through the Q matrices
 linestyles={'b--','b:','b-'};

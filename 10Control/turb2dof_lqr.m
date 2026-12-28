@@ -167,6 +167,10 @@ sysCampbell=ss(GCampbell,'minimal');
 dt=0.01/T; t_nd=0:dt:Ntimes*dt; % Time is normalized by T.
 [w,t_nd]=lsim(sysCampbell,deltaw,t_nd','foh');
 
+% Scale to w_g/Vinf with intensity sigma_w/Vinf, independently of the time step.
+% Unit-variance samples at a (physical) step T*dt have a one-sided PSD of T*dt/pi.
+w=(sigma_w/Vinf)*sqrt(pi/(T*dt))*w;
+
 % Precompute input turbulence PSD in dimensional angular frequency.
 psd_w=(sigma_w^2/Vinf)*PSDKarman(freqs/Vinf);
 
