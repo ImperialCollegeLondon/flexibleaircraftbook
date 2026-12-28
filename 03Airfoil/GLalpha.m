@@ -40,14 +40,15 @@ subplot(2,1,2)
     yticks([0 30 60 90])
     legend('quasi-steady','circulatory','non-circulatory','total')
 %[text] Comments:
-%[text] - At low reduced frequencies (k\<0.08), non-circulatory terms (apparent mass) is neglible
-%[text] - At moderate frequencies (0.08\<k\<0.3) non-circulatory terms has a minimum effect in amplitude, but do change the phase.
+%[text] - At low reduced frequencies (k\<0.08), non-circulatory terms (apparent mass) are negligible
+%[text] - At moderate frequencies (0.08\<k\<0.3) non-circulatory terms have a minimal effect in amplitude, but do change the phase.
 %[text] - Both observations are valid for any value of $\\nu\_{\\mathrm{ea}}${"editStyle":"visual"}. \
 %[text] 
-%[text] We can also plot GAFs for pitch axis moving from the midpoint ($\\nu\_{\\mathrm{ea}}${"editStyle":"visual"}=0, black) to the L.E. ($\\nu\_{\\mathrm{ea}} =-1${"editStyle":"visual"}, grey).
+%[text] We can also plot GAFs for pitch axis moving from the midpoint ($\\nu\_{\\mathrm{ea}}${"editStyle":"visual"}=0, black) to the L.E. ($\\nu\_{\\mathrm{ea}} =-1${"editStyle":"visual"}, cyan).
 figure 
 k=0:0.001:1;
-for nu_ea=0:-0.25:-1;
+nu_ea_vals=0:-0.25:-1;
+for nu_ea=nu_ea_vals
   subplot(2,1,1)
    plot(k,abs(GLa(k,nu_ea)/2/pi),'-','Color',[0 1 1]*abs(nu_ea/1.2), 'LineWidth',2), hold on
   subplot(2,1,2)
@@ -55,16 +56,17 @@ for nu_ea=0:-0.25:-1;
 end
 % Write legends.
 subplot(2,1,1)
-    ylabel('Magnitude (abs)')
+    ylabel('Magnitude (abs)'), grid on
+    legend(arrayfun(@(v) ['\nu_{ea}=' num2str(v)], nu_ea_vals, 'UniformOutput', false))
 subplot(2,1,2)
-    xlabel('Reduced frequency, k')
+    xlabel('Reduced frequency, k'), grid on
     ylabel('Phase (deg)')
     yticks([0 30 60 90])
 %[text] 
 %%
 %[text] %[text:anchor:H_45EB3AA2] ## 
 %[text] %[text:anchor:H_9AEBEEFB] ## Plot time-history of alpha vs. CL for harmonic motions.
-%[text] Parameters are the axis of of rotation ($&dollar&;\\nu\_{ea}&dollar&;$) and the reduced frequency of the oscillations.
+%[text] Parameters are the axis of rotation ($\nu_{\mathrm{ea}}${"editStyle":"visual"}) and the reduced frequency of the oscillations.
 figure
 nu_ea=-0.5; %[control:slider:5948]{"position":[7,11]}
 k=0.6; %[control:slider:06f4]{"position":[3,6]}

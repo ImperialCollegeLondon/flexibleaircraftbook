@@ -1,14 +1,16 @@
 %
 % turb2dof.m: Continuous turbulence response of 2-DoF airfoil using 
-%             Jones's approximation to Sears' function.
+%             rational-function approximations to Theodorsen's and Sears's
+%             functions (with Jones's 2-state Sears coefficients optional).
 %
 % Dependencies:
 %    theodorsen_ajbj.m: aj & bj coefficients of RFA to Theodorsen.
+%    sears_ajbj.m: aj & bj coefficients of RFA to Sears.
 %
-% Copyright, Rafael Palacios, April 2023
+% Copyright, Rafael Palacios, December 2026
 %            r.palacios@imperial.ac.uk
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-clear all, close all
+clear, close all
 
 % Problem parameters:
 rho=1; c=1; omega_a=1;   % Non-dim results are independent of this choice.
@@ -16,7 +18,7 @@ mu=5;
 r_a =0.25*c;
 x_ac=0.25*c;
 x_ea=0.35*c;
-omega_ratio=0.5;      % Ratio of pitch/plunge frequencies.
+omega_ratio=0.5;      % Ratio of plunge/pitch frequencies.
 xalpha=0.2;           % Nondimensional position of cg (in semichords from e.a.)
 
 lturb=1*c;             % Turbulence length scale.
@@ -31,12 +33,12 @@ DeltaFreq=0.002;      % Delta of omega/omega_\alpha
 % Obtain a rational-function approximation to Theodorsen:
 [a,b]=theodorsen_ajbj(Na);
 
-% Use Jones' approximation to Sears's function.
+% Obtain a rational-function approximation to Sears:
 [a_g, b_g]=sears_ajbj(Ng);
 %a_g=[0.5 0.5]'; b_g=[0.13 1.0]'; Ng=2 % Uncomment for Jones coefficients.
 
 % Von Karman turbulence PSD, written in reduced frequencies.
-PSDKarman=@(xx) ((2*lturb)/pi)*(1+(8/3)*(2*1.339*lturb*xx/c).^2) ./ ...
+PSDKarman=@(xx) ((2*lturb/c)/pi)*(1+(8/3)*(2*1.339*lturb*xx/c).^2) ./ ...
                 ((1+ (2*1.339*lturb*xx/c).^2).^(11/6));
 
 
@@ -66,6 +68,9 @@ A_2 = [[CLa1nc CLa2nc];[CMa1nc CMa2nc]];
 A_3 = [[CLa0qs CLa1qs];[0 0]];
 
 % State-space matrices for unsteady aero.
+A_a = zeros(2*Na, 2*Na);
+B_a = zeros(2*Na, 2);
+C_a = zeros(2, 2*Na);
 for j=1:Na
   A_a((j-1)*2+1:j*2,(j-1)*2+1:j*2)=-eye(2)*b(j);
   B_a((j-1)*2+1:j*2,1:2)=eye(2);
@@ -73,6 +78,9 @@ for j=1:Na
 end
 
 % State-space matrices for gust aero.
+A_g = zeros(Ng, Ng);
+B_g = zeros(Ng, 1);
+C_g = zeros(2, Ng);
 for j=1:Ng
    A_g(j,j)=-b_g(j);
    B_g(j,1)=1;
@@ -91,6 +99,11 @@ linestyles={'b:','b--','b-.','b-'};
 freqs=[0:DeltaFreq:MaxFreq]; % Physical frequencies for plots.
 
 Vinflist=0.2:0.2:0.8; % Vinflist=0.01:0.01:1.04;
+sigmaw=zeros(size(Vinflist));
+sigma1=zeros(size(Vinflist));
+sigma2=zeros(size(Vinflist));
+sigma12=zeros(size(Vinflist));
+
 for Vinf=Vinflist
    k=k+1;
    if k>4, linestyles{k}='k-'; end
@@ -147,22 +160,17 @@ for Vinf=Vinflist
       
 
    % Compute spectral density in dimensional frequency.
-   for j1=1:2
-       for j2=1:2
-           for j3=1:length(freqs)
-             psd_ae(j1,j2,j3)=H(j1,1,j3)*PSDKarman(freqs(j3)*c/(2*Vinf))...
-                             *conj(H(j2,1,j3))*c/(2*Vinf);
-           end
-       end
-   end
-   
-   PSDeta=squeeze(abs(psd_ae(1,1,:)));
-   PSDalpha=squeeze(abs(psd_ae(2,2,:)));
+   H1 = reshape(H(1,1,:), 1, []);
+   H2 = reshape(H(2,1,:), 1, []);
+   psd_w = PSDKarman(freqs*c/(2*Vinf))*c/(2*Vinf);
+   PSDeta = abs(H1).^2 .* psd_w;
+   PSDalpha = abs(H2).^2 .* psd_w;
+   psd_12 = H1 .* conj(H2) .* psd_w;
    
    % Plot PSD.
    figure(2)
      subplot(3,1,1)
-       plot(freqs,PSDKarman(freqs*c/(2*Vinf))*c/(2*Vinf),linestyles{k},'LineWidth',1)
+       plot(freqs,psd_w,linestyles{k},'LineWidth',1)
        hold on
        ylabel('\Phi_{w/V}','FontSize',14,'FontWeight','Bold')
        axis([0 2 0 2])
@@ -179,29 +187,30 @@ for Vinf=Vinflist
        axis([0 2 0 3])
        
     % Show that there is perfect coherence.
+    coh = abs(psd_12).^2 ./ (PSDeta.*PSDalpha);
     figure(3)
      subplot(1,2,1)
-       plot (freqs,squeeze((abs(psd_ae(1,2,:)))).^2./(PSDeta.*PSDalpha),linestyles{k},'LineWidth',1)
+       plot (freqs,coh,linestyles{k},'LineWidth',1)
        hold on
      subplot(1,2,2)
-       plot (freqs,squeeze((abs(psd_ae(2,1,:)))).^2./(PSDeta.*PSDalpha),linestyles{k},'LineWidth',1)
+       plot (freqs,coh,linestyles{k},'LineWidth',1)
        hold on
 
 
     % Compute rms and correlation coefficient.
-    sigmaw(k)=sqrt( trapz(freqs,PSDKarman(freqs*c/(2*Vinf))*c/(2*Vinf)) );
+    sigmaw(k)=sqrt(trapz(freqs,psd_w));
     sigma1(k)=sqrt(trapz(freqs,PSDeta));
     sigma2(k)=sqrt(trapz(freqs,PSDalpha));
-    sigma12(k)=trapz(freqs,0.5*squeeze(psd_ae(1,2,:))+0.5*squeeze(psd_ae(2,1,:)));
+    sigma12(k)=trapz(freqs,real(psd_12));
 end
 
 % Add legends to the figures.
-for k=1:3
-    figure(k)
-    legend('V_\infty=0.2c\omega_\alpha',...
-           'V_\infty=0.4c\omega_\alpha',...
-           'V_\infty=0.6c\omega_\alpha',...
-           'V_\infty=0.8c\omega_\alpha')
+if length(Vinflist) <= 6
+    leg_labels = arrayfun(@(v) ['V_\infty=' num2str(v) 'c\omega_\alpha'], Vinflist, 'UniformOutput', false);
+    for k=1:3
+        figure(k)
+        legend(leg_labels)
+    end
 end
 
 % Plot PSDs
@@ -222,12 +231,5 @@ figure(4)
  xlabel('V_\infty/(c\omega_\alpha)')
  ylabel('\rho')
  axis([0 1.1 -1 1])
-
- 
- % Plot equal probability ellipses for the very last case
- s1=sigma1(end);
- s2=sigma2(end);
- r =sigma12(end)/(s1*s2);
- 
 
  % eof

@@ -99,6 +99,7 @@ def theodorsen(k):
 
     # Initialize with 1+0j so k == 0 automatically gets the exact steady limit C(0) = 1.
     out = np.ones_like(k_arr, dtype=complex)
+    out[np.isnan(k_arr)] = np.nan
     m = k_arr > 0
     km = k_arr[m]
 
@@ -149,6 +150,7 @@ def sears(k):
 
     # Initialize with 1+0j so k == 0 automatically gets the exact steady limit S_0(0) = 1.
     out = np.ones_like(k_arr, dtype=complex)
+    out[np.isnan(k_arr)] = np.nan
     m = k_arr > 0
     km = k_arr[m]
 
@@ -212,6 +214,9 @@ def fit_jones_rfa(k, H, Na, sum_a=None, weights=None):
     3. The outer ``scipy.optimize.least_squares`` call only searches over the
        ``Na`` log-poles ``log_b`` using the trust-region reflective solver.
     """
+    if not isinstance(Na, (int, np.integer)) or Na < 1:
+        raise ValueError("Na must be a positive integer.")
+
     k = np.asarray(k, dtype=float)
     H = np.asarray(H, dtype=complex)
     s = 1j * k
@@ -222,9 +227,7 @@ def fit_jones_rfa(k, H, Na, sum_a=None, weights=None):
     # Rearrange H(ik) ~= 1 - sum a_j * s / (b_j + s) into target = sum a_j * s / (b_j + s).
     target = 1.0 - H
 
-    def solve_a(b):
-        # Basis matrix Phi[m, j] = s_m / (b_j + s_m), shape (len(k), Na).
-        Phi = s[:, None] / (b[None, :] + s[:, None])
+    def solve_a(Phi):
         if sum_a is None:
             # Stack real and imaginary parts to solve a real linear least-squares system.
             M = np.vstack([sw[:, None] * Phi.real, sw[:, None] * Phi.imag])
@@ -236,7 +239,7 @@ def fit_jones_rfa(k, H, Na, sum_a=None, weights=None):
         #   a[-1] = sum_a - sum(a[:-1])
         #   Phi @ a = (Phi[:, :-1] - Phi[:, -1:]) @ a[:-1] + sum_a * Phi[:, -1]
         if Na == 1:
-            return np.array([sum_a])
+            return np.array([sum_a], dtype=float)
         Phi_red = Phi[:, :-1] - Phi[:, -1:]
         rhs_c = target - sum_a * Phi[:, -1]
         M = np.vstack([sw[:, None] * Phi_red.real, sw[:, None] * Phi_red.imag])
@@ -247,8 +250,8 @@ def fit_jones_rfa(k, H, Na, sum_a=None, weights=None):
     def residual(log_b):
         # Exponentiate to enforce b_j > 0 (all poles strictly in the left-half plane).
         b = np.exp(log_b)
-        a = solve_a(b)
         Phi = s[:, None] / (b[None, :] + s[:, None])
+        a = solve_a(Phi)
         err = (Phi @ a) - target
         return np.concatenate([sw * err.real, sw * err.imag])
 
@@ -260,7 +263,8 @@ def fit_jones_rfa(k, H, Na, sum_a=None, weights=None):
 
     # Recover optimal (a, b) and sort from slowest lag (smallest b) to fastest lag.
     b = np.exp(res.x)
-    a = solve_a(b)
+    Phi = s[:, None] / (b[None, :] + s[:, None])
+    a = solve_a(Phi)
     idx = np.argsort(b)
     return a[idx], b[idx]
 
@@ -349,14 +353,25 @@ def eval_jones_rfa(a, b, k):
 
     Returns
     -------
-    numpy.ndarray
-        Complex frequency-response values with the same length as ``k``.
+    complex or numpy.ndarray
+        Complex frequency-response value(s). Returns a scalar if ``k`` is
+        scalar, otherwise a complex array matching the shape of ``k``.
     """
-    s = 1j * np.asarray(k, dtype=float)
-    return 1.0 - np.sum(a[:, None] * s[None, :] / (b[:, None] + s[None, :]), axis=0)
+    a_arr = np.asarray(a, dtype=float).ravel()
+    b_arr = np.asarray(b, dtype=float).ravel()
+    if a_arr.shape != b_arr.shape:
+        raise ValueError("a and b must have the same length.")
+    k_arr = np.atleast_1d(np.asarray(k, dtype=float))
+    s = 1j * k_arr
+    shape_ab = (-1,) + (1,) * k_arr.ndim
+    out = 1.0 - np.sum(
+        a_arr.reshape(shape_ab) * s[None, ...] / (b_arr.reshape(shape_ab) + s[None, ...]),
+        axis=0,
+    )
+    return out[0] if np.ndim(k) == 0 else out
 
 
-def jones_to_ss(a, b, D_val=0.0):
+def jones_to_ss(a, b, D_val=None):
     """Convert Jones-form RFA coefficients to a continuous-time state-space model.
 
     Uses the partial-fraction identity:
@@ -377,9 +392,9 @@ def jones_to_ss(a, b, D_val=0.0):
         Lag weights ``a_j``.
     b : array_like, shape (Na,)
         Positive lag pole magnitudes ``b_j``.
-    D_val : float, optional
+    D_val : float or None, optional
         Direct feedthrough scalar ``D`` (use ``0.5`` for Theodorsen and ``0.0``
-        for Sears). Defaults to ``0.0``.
+        for Sears). If ``None`` (default), uses ``1 - sum(a)``.
 
     Returns
     -------
@@ -387,6 +402,12 @@ def jones_to_ss(a, b, D_val=0.0):
         SISO continuous-time state-space system in reduced time ``s``, ready to
         pass directly into ``scipy.signal.step`` or ``scipy.signal.lsim``.
     """
+    a = np.asarray(a, dtype=float).ravel()
+    b = np.asarray(b, dtype=float).ravel()
+    if a.shape != b.shape:
+        raise ValueError("a and b must have the same length.")
+    if D_val is None:
+        D_val = float(1.0 - np.sum(a))
     Na = len(a)
     A = np.diag(-b)          # Decoupled first-order lag states: dx_j/ds = -b_j x_j + u
     B = np.ones((Na, 1))     # Unit input drives every lag state equally
