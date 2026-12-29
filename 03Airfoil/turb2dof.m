@@ -1,7 +1,8 @@
 %
-% turb2dof.m: Continuous turbulence response of 2-DoF airfoil using 
-%             rational-function approximations to Theodorsen's and Sears's
-%             functions (with Jones's 2-state Sears coefficients optional).
+% turb2dof.m: Example 3.4 - Continuous turbulence response of 2-DoF airfoil
+%             using rational-function approximations to Theodorsen's and
+%             Sears's functions (with Jones's 2-state Sears coefficients
+%             optional).
 %
 % Dependencies:
 %    theodorsen_ajbj.m: aj & bj coefficients of RFA to Theodorsen.
@@ -13,21 +14,23 @@
 clear, close all
 
 % Problem parameters:
-rho=1; c=1; omega_a=1;   % Non-dim results are independent of this choice.
-mu=5;
-r_a =0.25*c;
-x_ac=0.25*c;
-x_ea=0.35*c;
-omega_ratio=0.5;      % Ratio of plunge/pitch frequencies.
-xalpha=0.2;           % Nondimensional position of cg (in semichords from e.a.)
+c=1;                  % Airfoil chord - choice is arbitrary as results are normalized with it.
+omega_a=5;            % Uncoupled pitch frequency - choice is arbitrary as results are normalized with it.
+mu=5;                 % Mass ratio m / (pi * rho * c^2)
+r_a =0.25*c;          % Radius of gyration sqrt(I_a / m)
+x_ac=0.25*c;          % Coordinate of aerodynamic centre
+x_ea=0.35*c;          % Coordinate of elastic axis
+x_cg=0.45*c;          % Coordinate of center of gravity
 
-lturb=1*c;             % Turbulence length scale.
+rho=1;
+omega_ratio=0.5;      % Ratio of plunge/pitch frequencies.
+lturb=1*c;            % Turbulence length scale.
 
 Na=4;                 % Order of the RFA
 Ng=5;
 
-MaxFreq=5;            % Max value of omega/omega_\alpha
-DeltaFreq=0.002;      % Delta of omega/omega_\alpha
+MaxFreq=10*omega_a;      % Max value of omega
+DeltaFreq=0.002*omega_a; % Delta of omega
 
 
 % Obtain a rational-function approximation to Theodorsen:
@@ -37,15 +40,16 @@ DeltaFreq=0.002;      % Delta of omega/omega_\alpha
 [a_g, b_g]=sears_ajbj(Ng);
 %a_g=[0.5 0.5]'; b_g=[0.13 1.0]'; Ng=2 % Uncomment for Jones coefficients.
 
-% Von Karman turbulence PSD, written in reduced frequencies.
-PSDKarman=@(xx) ((2*lturb/c)/pi)*(1+(8/3)*(2*1.339*lturb*xx/c).^2) ./ ...
-                ((1+ (2*1.339*lturb*xx/c).^2).^(11/6));
+% Von Karman turbulence PSD, written in reduced frequencies (unit sigma_w).
+aturb = gamma(1/3) / (sqrt(pi) * gamma(5/6));  % ~1.339
+PSDKarman=@(xx) ((2*lturb/c)/pi)*(1+(8/3)*(2*aturb*lturb*xx/c).^2) ./ ...
+                ((1+ (2*aturb*lturb*xx/c).^2).^(11/6));
 
 
 %% Construct system matrices.
+% Set up the system using nondimensional time s = V*t/(c/2).
 
 % Derived parameters:
-x_cg = x_ea+xalpha*c/2;
 m    = mu*pi*rho*c^2;
 I_a  = m*r_a^2;
 k_a  = I_a*omega_a^2;
@@ -98,7 +102,7 @@ k=0;
 linestyles={'b:','b--','b-.','b-'};
 freqs=[0:DeltaFreq:MaxFreq]; % Physical frequencies for plots.
 
-Vinflist=0.2:0.2:0.8; % Vinflist=0.01:0.01:1.04;
+Vinflist=(0.2:0.2:0.8)*c*omega_a; % Vinflist=(0.01:0.01:1.04)*c*omega_a;
 sigmaw=zeros(size(Vinflist));
 sigma1=zeros(size(Vinflist));
 sigma2=zeros(size(Vinflist));
@@ -126,32 +130,33 @@ for Vinf=Vinflist
    % Construct the state-space description with no feed-through.
    ss_ae=ss(A_ae,B_ae,C_ae,0);
    
-   % Compute bode plot to gust inputs and plot output on dimensional
-   % frequencies.
-   H=freqresp(ss_ae,freqs*c/(2*Vinf));
+   % Compute bode plot to gust inputs and plot output on normalized
+   % dimensional frequencies.
+   k_vec=freqs*c/(2*Vinf);
+   H=freqresp(ss_ae,k_vec);
 
    figure(1)
    subplot(2,2,1)
-      plot(freqs,squeeze(abs(H(1,1,:))),linestyles{k},'LineWidth',1)
+      plot(freqs/omega_a,squeeze(abs(H(1,1,:))),linestyles{k},'LineWidth',1)
       axis([0 2 0 3]), grid on
-      title('w_g/V_\infty to \eta')
+      title('w_g/V to \eta')
       ylabel('magnitude')
       hold on
    subplot(2,2,3)
-      plot(freqs,squeeze(angle(H(1,1,:)))*180/pi,linestyles{k},'LineWidth',1)
+      plot(freqs/omega_a,squeeze(angle(H(1,1,:)))*180/pi,linestyles{k},'LineWidth',1)
       axis([0 2 -180 180]), grid on
       ylabel('phase (deg)')
       yticks([-180:90:180])
       xlabel('\omega/\omega_\alpha','FontSize',12,'FontWeight','Bold')
       hold on
    subplot(2,2,2)
-      plot(freqs,squeeze(abs(H(2,1,:))),linestyles{k},'LineWidth',1)
+      plot(freqs/omega_a,squeeze(abs(H(2,1,:))),linestyles{k},'LineWidth',1)
       axis([0 2 0 3]), grid on
-      title('w_g/V_\infty to \alpha','FontSize',12,'FontWeight','Bold')
+      title('w_g/V to \alpha','FontSize',12,'FontWeight','Bold')
       ylabel('magnitude','FontSize',12,'FontWeight','Bold')
       hold on
    subplot(2,2,4)
-      plot(freqs,squeeze(angle(H(2,1,:)))*180/pi,linestyles{k},'LineWidth',1)      
+      plot(freqs/omega_a,squeeze(angle(H(2,1,:)))*180/pi,linestyles{k},'LineWidth',1)      
       axis([0 2 -180 180]), grid on
       hold on
       ylabel('phase (deg)','FontSize',12,'FontWeight','Bold')
@@ -159,77 +164,85 @@ for Vinf=Vinflist
       xlabel('\omega/\omega_\alpha','FontSize',12,'FontWeight','Bold')
       
 
-   % Compute spectral density in dimensional frequency.
+   % Compute spectral density in reduced frequency.
    H1 = reshape(H(1,1,:), 1, []);
    H2 = reshape(H(2,1,:), 1, []);
-   psd_w = PSDKarman(freqs*c/(2*Vinf))*c/(2*Vinf);
+   psd_w = PSDKarman(k_vec);
    PSDeta = abs(H1).^2 .* psd_w;
    PSDalpha = abs(H2).^2 .* psd_w;
    psd_12 = H1 .* conj(H2) .* psd_w;
    
-   % Plot PSD.
+   % Plot nondimensional PSD (divided by sigma_w^2/omega_a).
+   k_omega = c*omega_a/(2*Vinf);
    figure(2)
      subplot(3,1,1)
-       plot(freqs,psd_w,linestyles{k},'LineWidth',1)
+       plot(freqs/omega_a,psd_w*k_omega,linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_{w/V}','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_{w/V}/(\sigma_w^2/\omega_\alpha)','FontSize',12,'FontWeight','Bold')
        axis([0 2 0 2])
      subplot(3,1,2)
-       plot (freqs,PSDeta,linestyles{k},'LineWidth',1)
+       plot(freqs/omega_a,PSDeta*k_omega,linestyles{k},'LineWidth',1)
        hold on
-       ylabel('\Phi_\eta','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_\eta/(\sigma_w^2/\omega_\alpha)','FontSize',12,'FontWeight','Bold')
        axis([0 2 0 3])
      subplot(3,1,3)
-       plot (freqs,PSDalpha,linestyles{k},'LineWidth',1)
+       plot(freqs/omega_a,PSDalpha*k_omega,linestyles{k},'LineWidth',1)
        hold on       
        xlabel('\omega/\omega_\alpha','FontSize',14,'FontWeight','Bold')
-       ylabel('\Phi_\alpha','FontSize',14,'FontWeight','Bold')
+       ylabel('\Phi_\alpha/(\sigma_w^2/\omega_\alpha)','FontSize',12,'FontWeight','Bold')
        axis([0 2 0 3])
        
     % Show that there is perfect coherence.
     coh = abs(psd_12).^2 ./ (PSDeta.*PSDalpha);
     figure(3)
      subplot(1,2,1)
-       plot (freqs,coh,linestyles{k},'LineWidth',1)
+       plot(freqs/omega_a,coh,linestyles{k},'LineWidth',1)
        hold on
      subplot(1,2,2)
-       plot (freqs,coh,linestyles{k},'LineWidth',1)
+       plot(freqs/omega_a,coh,linestyles{k},'LineWidth',1)
        hold on
 
 
-    % Compute rms and correlation coefficient.
-    sigmaw(k)=sqrt(trapz(freqs,psd_w));
-    sigma1(k)=sqrt(trapz(freqs,PSDeta));
-    sigma2(k)=sqrt(trapz(freqs,PSDalpha));
-    sigma12(k)=trapz(freqs,real(psd_12));
+    % Compute rms and correlation coefficient (integrated over reduced frequency).
+    sigmaw(k)=sqrt(trapz(k_vec,psd_w));
+    sigma1(k)=sqrt(trapz(k_vec,PSDeta));
+    sigma2(k)=sqrt(trapz(k_vec,PSDalpha));
+    sigma12(k)=trapz(k_vec,real(psd_12));
 end
 
 % Add legends to the figures.
 if length(Vinflist) <= 6
-    leg_labels = arrayfun(@(v) ['V_\infty=' num2str(v) 'c\omega_\alpha'], Vinflist, 'UniformOutput', false);
+    leg_labels = arrayfun(@(v) ['V_\infty=' num2str(v/(c*omega_a)) 'c\omega_\alpha'], Vinflist, 'UniformOutput', false);
     for k=1:3
         figure(k)
         legend(leg_labels)
     end
 end
 
-% Plot PSDs
-% (for a high density plot, use Vinflist=0.01:0.01:1.04 above)
+% Plot RMS and correlation coefficient
+% (for a high density plot, use Vinflist=(0.01:0.01:1.04)*c*omega_a above)
 figure(4)
  subplot(2,1,1)
- plot(Vinflist,sigma1,'b-','LineWidth',2)
+ plot(Vinflist/(c*omega_a),sigma1./sigmaw,'b-','LineWidth',2)
  hold on
- plot(Vinflist,sigma2,'b--','LineWidth',2)
+ plot(Vinflist/(c*omega_a),sigma2./sigmaw,'b--','LineWidth',2)
  ylabel('Output RMS')
  axis([0 1.1 0 4])
  plot([1.04 1.04],[0 100],'k:','LineWidth',1)
- legend('\sigma_\eta','\sigma_\alpha')
+ legend('\sigma_\eta/\sigma_w','\sigma_\alpha/\sigma_w')
  subplot(2,1,2)
- plot(Vinflist,real(sigma12./(sigma1.*sigma2)),'b-','LineWidth',2)
+ plot(Vinflist/(c*omega_a),real(sigma12./(sigma1.*sigma2)),'b-','LineWidth',2)
  hold on
  plot([1.04 1.04],[-1 1],'k:','LineWidth',1)
- xlabel('V_\infty/(c\omega_\alpha)')
+ xlabel('V/(c\omega_\alpha)')
  ylabel('\rho')
  axis([0 1.1 -1 1])
+
+% Display the RMS and correlation coefficient for each velocity.
+% sigma_w converges to 1 when MaxFreq -> infty.
+for k=1:length(Vinflist)
+    fprintf('V=%.1f: sigma_w=%.4f, sigma_eta=%.4f, sigma_alpha=%.4f, rho=%.4f\n', ...
+            Vinflist(k), sigmaw(k), sigma1(k), sigma2(k), real(sigma12(k)/(sigma1(k)*sigma2(k))));
+end
 
  % eof

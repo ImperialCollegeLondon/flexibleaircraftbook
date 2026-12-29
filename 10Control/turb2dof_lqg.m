@@ -13,50 +13,46 @@ addpath('../03Airfoil/')
 
 
 % Problem parameters:
-rho=1; c=1; omega_a=1;    % Results are independent of this choice. This
-                          % is kept to better understand the problem.
-mu=5;
-r_a =0.25*c;
-x_ac=0.25*c;
-x_ea=0.35*c;
-x_fh=0.85*c;          % Flap hinge location.
-omega_ratio=0.5;      % Ratio of plunge/pitch frequencies.
-xalpha=0.2;           % Nondimensional position of cg from e.a.
-lturb=1*c;            % Turbulence length scale.
-aturb=1.339;          % Von Karman constant.
-Na=4;                 % Order of the RFA (Na<6)
+c=1;                  % Chord length.
+omega_a=1;            % Pitch frequency (rad/s).
+mu=5;                 % Mass parameter.
+r_a =0.25*c;          % Radius of gyration sqrt(I_a / m).
+x_ac=0.25*c;          % Coordinate of aerodynamic centre.
+x_ea=0.35*c;          % Coordinate of elastic axis.
+x_fh=0.85*c;          % Coordinate of flap hinge line.
+x_cg=0.45*c;          % Coordinate of center of gravity.
+omega_ratio=0.5;      % Ratio of nominal plunge/pitch frequencies.
 
+% Flow conditions
+rho=1;                % Air density (non-dim results are independent of this choice).
 Vinf=0.5*c*omega_a;
 qinf=1/2*rho*Vinf^2;
-sigma_w=0.1*Vinf;     % gust intensity.
+lturb=1*c;            % Turbulence length scale.
+sigma_w=0.1*Vinf;     % Gust intensity.
 
-Qmax =100;             % Control weights.
+Qmax =100;            % Control weights.
 
 freqs=[0.01:.002:2]*omega_a; % Physical frequencies for plots.
 
 
 %% Obtain a rational-function approximation to Theodorsen:
+Na=4;                 % Order of the RFA (Na<6)
 [a,b]=theodorsen_ajbj(Na);
+assert(abs(sum(a)-0.5) < 0.01, 'Needs a better RFA');
 
 %% Use Jones' approximation to Sears.
+Ng=2;
 a_g=[0.5 0.5]';
 b_g=[0.13 1.0]';
-Ng=2;
-
-%% Generate  Von Karman vertical turbulence PSD (unit T.I.) - Eq. (2.44)
-% Write in terms of reduced frequency.
-PSDKarman=@(xx) (lturb/pi)*(1+(8/3)*((2*aturb*lturb/c)*xx).^2) ...
-                       ./ ((1+      ((2*aturb*lturb/c)*xx).^2).^(11/6));
 
                    
 %% Construct system matrices.
 % Derived parameters:
-x_cg = x_ea+xalpha*c/2;   % CG coordinate
 m    = mu*pi*rho*c^2;     % Physical mass
 I_a  = m*r_a^2;           % Moment of inertia about e.a.
-k_a  = I_a*omega_a^2;
+k_a  = I_a*omega_a^2;     % Frequency defined as the ratio of pitch inertia and stiffness.
 omega_h=omega_ratio*omega_a;
-k_h  = m * omega_h^2;
+k_h  = m * omega_h^2;     % Frequency defined as the ratio of plunge inertia to stiffness.
 nu_ea=(x_ea-c/2)/(c/2);
 nu_fh=(x_fh-c/2)/(c/2);
 theta_fh=acos(-nu_fh);
@@ -151,6 +147,7 @@ ss_ae=ss(A_ae,B_ae,C_ae,0);
 
 %% Turbulence filter
 % Campbell Rational function approximation, in terms of omega*T.
+aturb=1.339;          % Von Karman constant.
 T=2*aturb*lturb/c;
 GCampbell=sqrt(T/(pi*aturb)) ...
          *tf([sqrt(8/3)*T 1],[T 1]) ...
@@ -212,7 +209,8 @@ for k=1:3
    axis([-1.2 0 -1.5 1.5])
    
    %% Compute bode plot to gust inputs in reduced frequencies.
-   H_ae=freqresp(ss_cl,freqs*c/(2*Vinf));
+   k_vec=freqs*c/(2*Vinf);
+   H_ae=freqresp(ss_cl,k_vec);
 
    % Plot admittances in terms of the physical frequencies.
    figure(2)
@@ -259,27 +257,28 @@ for k=1:3
    % Plot PSD.
    figure(3)
      if k==1
+       % Non-dimensional von Karman spectrum for the gust input (from Campbell's filter).
+       G_c=reshape(freqresp(GCampbell,k_vec),1,[]);
+       psd_w=abs(G_c).^2 * c/(2*Vinf);
        subplot(3,1,1)
-         plot(freqs/omega_a,PSDKarman(freqs*c/(2*Vinf))/Vinf,...
-              'b-','LineWidth',1)
+         plot(freqs/omega_a,psd_w,'b-','LineWidth',1)
          ylabel('\Phi_{w}/\sigma_w^2','FontSize',14,'FontWeight','Bold')
-       %  axis([0 1.5 0 0.1])
+         axis([0 1.5 0 1]), grid on
      end
      subplot(3,1,2)
        plot (freqs/omega_a,PSDeta,linestyles{k},'LineWidth',1)
        hold on
        ylabel('\Phi_\eta/\sigma_w^2','FontSize',14,'FontWeight','Bold')
-     %  axis([0 1.5 0 0.03])
+       axis([0 1.5 0 1]), grid on
      subplot(3,1,3)
        plot (freqs/omega_a,PSDalpha,linestyles{k},'LineWidth',1)
        hold on       
        xlabel('\omega/\omega_\alpha','FontSize',14,'FontWeight','Bold')
        ylabel('\Phi_\alpha/\sigma_w^2','FontSize',14,'FontWeight','Bold')
-      % axis([0 1.5 0 0.01])
+       axis([0 1.5 0 0.4]), grid on
        
 %    % Compute rms and correlation coefficient.
-%    % It can be checked that trapz{PSDKarmanX+2PSDKarman} gives sigma_w.
-%     sigmaw(k)=sqrt( trapz(freqs,PSDKarman(freqs*c/(2*Vinf)))*c/(2*Vinf) );
+%     sigmaw(k)=sqrt(trapz(freqs,psd_w));
 %     sigma1(k)=sqrt(trapz(freqs,PSDeta));
 %     sigma2(k)=sqrt(trapz(freqs,PSDalpha));
 %     sigma12(k)=trapz(freqs,0.5*squeeze(psd(1,2,:))+0.5*squeeze(psd(2,1,:)));
